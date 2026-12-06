@@ -29,7 +29,8 @@ est en français). Retour à l'[accueil du projet](../README.fr.md) ; historique
   pour un document signé.
 - Annuler / Rétablir (Ctrl+Z / Ctrl+Y) pour chaque modification, 30 étapes.
 - Panneau « Organiser les pages » : pivoter, supprimer, extraire, insérer (page vierge, PDF,
-  images), recadrer (tracer la zone à garder), annuler le recadrage, fusionner, scinder.
+  images), recadrer (cadre à tirer par ses bords ou ses coins, comme dans une application
+  photo ; cette page, la sélection ou toutes les pages), annuler le recadrage, fusionner, scinder.
 - Vignettes : sélection multiple (Ctrl+clic, Maj+clic), glisser pour déplacer des pages,
   Suppr pour supprimer.
 - Fermer un onglet ou quitter avec des modifications : Enregistrer / Ne pas enregistrer /

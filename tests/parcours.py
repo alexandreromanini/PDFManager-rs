@@ -134,7 +134,7 @@ def g_organiser():
             "select:0", "select:1", "select:2", "action:delete", "sleep:500",  # toutes les pages : refus
             "thumb:2", "action:insert-blank", "sleep:500", "etat",
             "thumb:0", "action:extract", "sleep:800",
-            "action:crop", "drag:0,50,50,300,300", "sleep:500", "etat", "action:reset-crop", "sleep:500", "etat"]
+            "action:crop", "drag:0,0,400,150,400", "action:crop-apply", "sleep:500", "etat", "action:reset-crop", "sleep:500", "etat"]
     log, code, dt = run([f], acts, picks=[out], answers=["oui"])
     e = [x for x in etat(log) if x.startswith("onglet 0")]
     get = lambda k: [re.search(k + r"=([^ ]+)", x).group(1) for x in e]
@@ -144,7 +144,9 @@ def g_organiser():
     check("supprimer toutes les pages : refusé", any("au moins une page" in x for x in lines(log, "ERREUR")), str(lines(log, "ERREUR")))
     check("insérer une page vierge : 4 pages", get("pages")[3] == "4", str(get("pages")))
     check("extraire la page 1 dans un fichier", pages(out) == 1, str(pages(out)))
-    check("recadrer puis annuler sans erreur", not lines(log, "ERREUR")[1:], str(lines(log, "ERREUR")))
+    check("recadrer (bord gauche tiré, Appliquer) puis annuler sans erreur",
+          any("Page recadrée" in x for x in lines(log, "NOTE")) and not lines(log, "ERREUR")[1:],
+          str(lines(log, "NOTE")) + str(lines(log, "ERREUR")))
     # fusion, scission
     g = fresh("b.pdf")
     merged = os.path.join(W, "fusion.pdf")

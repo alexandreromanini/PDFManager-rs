@@ -112,8 +112,8 @@ pub(crate) fn line_of(chars: &[TextChar], rect: Rect) -> Option<Result<Line, Str
     let first = chars.iter().find(|c| visible(c))?;
     let last = chars.iter().rev().find(|c| visible(c)).unwrap();
     if chars.iter().filter(|c| visible(c)).all(|c| !c.flags().intersects(TextCharFlags::FILLED | TextCharFlags::STROKED)) {
-        return Some(Err("Texte invisible (reconnaissance de caractères d'un scan) : modification prévue avec \
-                         l'OCR, en phase 6.".into()));
+        return Some(Err("Ce texte vient de la reconnaissance de caractères d'un scan (OCR) : il ne peut pas \
+                         être modifié dans cette version.".into()));
     }
     let (o1, o2) = (first.origin(), last.origin());
     let len = ((o2.x - o1.x).powi(2) + (o2.y - o1.y).powi(2)).sqrt();

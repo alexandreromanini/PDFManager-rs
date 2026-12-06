@@ -1,4 +1,4 @@
-// Fenêtre de PDFManager (phase 1 : lecteur). Même organisation que la version Python :
+// Fenêtre de PDFManager. Même organisation que la version Python :
 // barre d'application (accueil, onglets, recherche, thème, menu), accueil, barre du
 // document, vue des pages, rail de droite (vignettes, signets), notifications.
 import { LineEdit, ComboBox, ListView, ScrollView, Button, Palette, CheckBox, SpinBox, TextEdit } from "std-widgets.slint";
@@ -87,7 +87,7 @@ component PrimaryButton inherits Rectangle {
     height: 36px;
     border-radius: 6px;
     opacity: enabled ? 1 : 0.45;
-    background: enabled && ta.has-hover ? Theme.accent-hover : Theme.accent;
+    background: enabled && ta.pressed ? Theme.accent-pressed : enabled && ta.has-hover ? Theme.accent-hover : Theme.accent;
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: enabled;
@@ -116,7 +116,7 @@ component ToolRow inherits Rectangle {
     callback clicked();
     height: compact ? 54px : tile ? 40px : 36px;
     border-radius: 6px;
-    background: ta.has-hover && enabled ? Theme.hover : transparent;
+    background: ta.pressed && enabled ? Theme.pressed : ta.has-hover && enabled ? Theme.hover : transparent;
     accessible-role: button;
     accessible-label: text;
     accessible-enabled: enabled;
@@ -172,7 +172,7 @@ component DocTab inherits Rectangle {
     border-radius: 8px;
     border-width: 1px;
     border-color: selected ? Theme.control-border : transparent;
-    background: selected ? Theme.layer : ta.has-hover ? Theme.hover : transparent;
+    background: selected ? Theme.layer : ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent;
     accessible-role: tab;
     accessible-label: tip;
     accessible-checked: selected;
@@ -204,7 +204,7 @@ component Tile inherits Rectangle {
     width: 60px;
     height: 60px;
     border-radius: 6px;
-    background: root.checked ? Theme.accent-soft : ta.has-hover ? Theme.hover : transparent;
+    background: root.checked ? Theme.accent-soft : ta.pressed ? Theme.pressed : ta.has-hover ? Theme.hover : transparent;
     accessible-role: button;
     accessible-label: root.text;
     accessible-checkable: true;
@@ -326,6 +326,17 @@ export component AppWindow inherits Window {
     in property <bool> can-redo;
     in property <int> panel;            // 0 : catalogue, 1 : organiser les pages
     in property <bool> crop-mode;
+    in-out property <bool> crop-all;
+    // curseur du recadrage selon le bord, le coin ou l'intérieur du cadre `b` survolé
+    pure function crop-cursor(b: Area, x: length, y: length) -> MouseCursor {
+        if b.w == 0px { return MouseCursor.crosshair; }
+        if x < b.x - 10px || x > b.x + b.w + 10px || y < b.y - 10px || y > b.y + b.h + 10px { return MouseCursor.default; }
+        if (abs(x - b.x) <= 10px && abs(y - b.y) <= 10px) || (abs(x - b.x - b.w) <= 10px && abs(y - b.y - b.h) <= 10px) { return MouseCursor.nwse-resize; }
+        if (abs(x - b.x - b.w) <= 10px && abs(y - b.y) <= 10px) || (abs(x - b.x) <= 10px && abs(y - b.y - b.h) <= 10px) { return MouseCursor.nesw-resize; }
+        if abs(x - b.x) <= 10px || abs(x - b.x - b.w) <= 10px { return MouseCursor.ew-resize; }
+        if abs(y - b.y) <= 10px || abs(y - b.y - b.h) <= 10px { return MouseCursor.ns-resize; }
+        return MouseCursor.move;
+    }
     in property <string> selection-info;
     in property <[string]> merge-names;
     in-out property <int> merge-index: -1;
@@ -351,7 +362,9 @@ export component AppWindow inherits Window {
     public function show-header() { root.pages-message = ""; header-popup.show(); }
     public function show-watermark() { root.pages-message = ""; watermark-popup.show(); }
     public function show-choices() { choice-popup.show(); }
-    public function show-protect() { protect-popup.show(); }
+    public function show-protect() { root.pages-message = ""; protect-popup.show(); }
+    pure callback protect-error(string, string, string, string, bool, bool, bool, bool) -> string;
+    pure callback color-error(string) -> string;
     public function show-owner() { owner-popup.show(); }
     public function show-props() { props-popup.show(); }
     public function show-clean() { clean-popup.show(); }
@@ -367,6 +380,13 @@ export component AppWindow inherits Window {
         if root.pages-message == "" {
             translate-popup.close();
             root.translate-run(lang, pages, key, remember);
+        }
+    }
+    function color-go(hex: string) {
+        root.pages-message = root.color-error(hex);
+        if root.pages-message == "" {
+            color-popup.close();
+            root.custom-color-set(root.color-for-text, hex);
         }
     }
     public function show-translate() { root.pages-message = ""; translate-popup.show(); }
@@ -417,8 +437,8 @@ export component AppWindow inherits Window {
     in property <string> redo-label;
     callback external-tools();
     // recherche d'outil (catalogue) : lignes et sections affichées
-    in property <[bool]> tool-hits: [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
-    in property <[bool]> section-hits: [true, true, true, true, true, true];
+    in property <[bool]> tool-hits: [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true];
+    in property <[bool]> section-hits: [true, true, true, true, true, true, true];
     in property <bool> tool-none;
     callback tool-search(string);
     callback open-log-dir();
@@ -565,6 +585,7 @@ export component AppWindow inherits Window {
             }
             if (e.text == Key.Delete) { root.action("delete"); return accept; }
             if (e.text == Key.Escape) { root.action("escape"); return accept; }
+            if (root.crop-mode && e.text == Key.Return) { root.action("crop-apply"); return accept; }
             if (e.text == Key.F3) { root.search-step(e.modifiers.shift ? -1 : 1); return accept; }
             if (e.text == Key.F4) { root.toggle-sidebar(); return accept; }
             if (e.text == Key.F11) { root.toggle-fullscreen(); return accept; }
@@ -689,6 +710,19 @@ export component AppWindow inherits Window {
                     ToolRow { visible: root.tool-hits[24]; height: !root.tool-hits[24] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Déprotéger"; icon: Icons.unlock; text: "Retirer la protection"; enabled: root.tabs.length > 0; clicked => { root.action("unprotect"); } }
                     Section { visible: root.section-hits[5]; text: root.compact-tools ? "" : "Assistant IA"; height: !root.section-hits[5] ? 0px : root.compact-tools ? 6px : 28px; vertical-alignment: center; }
                     ToolRow { visible: root.tool-hits[25]; height: !root.tool-hits[25] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Assistant"; icon: Icons.bot; text: "Résumer, poser des questions"; clicked => { root.show-assistant(); } }
+                    Section { visible: root.section-hits[6]; text: root.compact-tools ? "" : "Fichier et affichage"; height: !root.section-hits[6] ? 0px : root.compact-tools ? 6px : 28px; vertical-alignment: center; }
+                    ToolRow { visible: root.tool-hits[26]; height: !root.tool-hits[26] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Enreg. sous"; icon: Icons.save; text: "Enregistrer sous…"; enabled: root.tabs.length > 0; clicked => { root.menu-run("save-as"); } }
+                    ToolRow { visible: root.tool-hits[27]; height: !root.tool-hits[27] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Copie"; icon: Icons.file-down; text: "Enregistrer une copie…"; enabled: root.tabs.length > 0; clicked => { root.menu-run("save-copy"); } }
+                    ToolRow { visible: root.tool-hits[28]; height: !root.tool-hits[28] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Imprimer"; icon: Icons.print; text: "Imprimer…"; enabled: root.tabs.length > 0; clicked => { root.menu-run("print"); } }
+                    ToolRow { visible: root.tool-hits[29]; height: !root.tool-hits[29] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Propriétés"; icon: Icons.info; text: "Propriétés du document…"; enabled: root.tabs.length > 0; clicked => { root.menu-run("properties"); } }
+                    ToolRow { visible: root.tool-hits[30]; height: !root.tool-hits[30] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Plein écran"; icon: Icons.fit-page; text: "Plein écran"; clicked => { root.menu-run("fullscreen"); } }
+                    ToolRow { visible: root.tool-hits[31]; height: !root.tool-hits[31] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Présenter"; icon: Icons.presentation; text: "Présentation"; enabled: root.tabs.length > 0; clicked => { root.menu-run("present"); } }
+                    ToolRow { visible: root.tool-hits[32]; height: !root.tool-hits[32] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Pivoter"; icon: Icons.rotate-right; text: "Pivoter l'affichage"; enabled: root.tabs.length > 0; clicked => { root.menu-run("rotate-view"); } }
+                    ToolRow { visible: root.tool-hits[33]; height: !root.tool-hits[33] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Thème"; icon: Icons.moon; text: "Thème clair ou sombre"; clicked => { root.set-theme(Theme.dark ? "light" : "dark"); } }
+                    ToolRow { visible: root.tool-hits[34]; height: !root.tool-hits[34] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Mises à jour"; icon: Icons.file-down; text: "Rechercher des mises à jour…"; clicked => { root.menu-run("check-updates"); } }
+                    ToolRow { visible: root.tool-hits[35]; height: !root.tool-hits[35] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Outils ext."; icon: Icons.convert; text: "Outils externes détectés…"; clicked => { root.menu-run("external-tools"); } }
+                    ToolRow { visible: root.tool-hits[36]; height: !root.tool-hits[36] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "Journaux"; icon: Icons.folder-open; text: "Dossier des journaux"; clicked => { root.menu-run("log-dir"); } }
+                    ToolRow { visible: root.tool-hits[37]; height: !root.tool-hits[37] ? 0px : root.compact-tools ? 54px : 40px; tile: true; compact: root.compact-tools; short: "À propos"; icon: Icons.info; text: "À propos"; clicked => { root.menu-run("about"); } }
                     Rectangle { height: 12px; }
                     Rectangle { height: 4px; }
                     }
@@ -713,7 +747,7 @@ export component AppWindow inherits Window {
                         ToolRow { icon: Icons.file-plus; text: "Insérer une page vierge"; clicked => { root.action("insert-blank"); } }
                         ToolRow { icon: Icons.file-input; text: "Insérer un PDF…"; clicked => { root.action("insert-pdf"); } }
                         ToolRow { icon: Icons.image-plus; text: "Insérer des images…"; clicked => { root.action("insert-images"); } }
-                        ToolRow { icon: Icons.crop; text: "Recadrer (tracer la zone à garder)"; clicked => { root.action("crop"); } }
+                        ToolRow { icon: Icons.crop; text: "Recadrer (tirer les bords de la page)"; clicked => { root.action("crop"); } }
                         ToolRow { icon: Icons.fit-page; text: "Annuler le recadrage"; clicked => { root.action("reset-crop"); } }
                         ToolRow { icon: Icons.combine; text: "Fusionner des PDF…"; clicked => { root.action("merge"); } }
                         ToolRow { icon: Icons.scissors; text: "Scinder le document…"; clicked => { root.action("split"); } }
@@ -775,7 +809,7 @@ export component AppWindow inherits Window {
                             current: root.color-index;
                             more: true;
                             custom: root.custom-color;
-                            more-clicked => { root.color-for-text = false; color-popup.show(); }
+                            more-clicked => { root.color-for-text = false; root.pages-message = ""; color-popup.show(); }
                             picked(i) => { root.pick-color(false, i); }
                         }
                         HorizontalLayout {
@@ -835,7 +869,7 @@ export component AppWindow inherits Window {
                             current: root.text-color-index;
                             more: true;
                             custom: root.custom-text-color;
-                            more-clicked => { root.color-for-text = true; color-popup.show(); }
+                            more-clicked => { root.color-for-text = true; root.pages-message = ""; color-popup.show(); }
                             picked(i) => { root.pick-color(true, i); }
                         }
                         Section { text: "Pages"; height: 28px; vertical-alignment: center; }
@@ -1093,6 +1127,12 @@ export component AppWindow inherits Window {
                             IconButton { icon: Icons.zoom-in; y: 7px; label: "Zoom avant (Ctrl++)"; clicked => { root.zoom-step(1); } }
                             if bar.width >= 660px: IconButton { icon: Icons.fit-width; y: 7px; label: "Ajuster à la largeur (Ctrl+2)"; clicked => { root.fit(1); } }
                             if bar.width >= 660px: IconButton { icon: Icons.fit-page; y: 7px; label: "Ajuster à la page (Ctrl+0)"; clicked => { root.fit(2); } }
+                            // commandes autrefois seulement dans le menu « ⋯ »
+                            if bar.width >= 760px: Rectangle { width: 12px; Separator { } }
+                            if bar.width >= 760px: IconButton { icon: Icons.rotate-right; y: 7px; label: "Pivoter l'affichage (sans modifier le fichier)"; clicked => { root.menu-run("rotate-view"); } }
+                            if bar.width >= 760px: IconButton { icon: Icons.presentation; y: 7px; label: "Présentation (F5)"; clicked => { root.menu-run("present"); } }
+                            if bar.width >= 760px: IconButton { icon: Icons.print; y: 7px; label: "Imprimer (Ctrl+P)"; clicked => { root.menu-run("print"); } }
+                            if bar.width >= 760px: IconButton { icon: Icons.info; y: 7px; label: "Propriétés du document (Ctrl+D)"; clicked => { root.menu-run("properties"); } }
                             if bar.width >= 900px: Rectangle { width: 12px; Separator { } }
                             if bar.width >= 900px: ComboBox {
                                 width: 150px;
@@ -1111,6 +1151,7 @@ export component AppWindow inherits Window {
                                 enabled: root.modified;
                                 clicked => { root.action("save"); }
                             }
+                            IconButton { icon: Icons.chevron-down; y: 7px; label: "Enregistrer sous, enregistrer une copie"; clicked => { save-menu.show(); } }
                         }
                     }
                     HorizontalLayout {
@@ -1158,7 +1199,26 @@ export component AppWindow inherits Window {
                                     for b in p.hits: Rectangle { x: b.x; y: b.y; width: b.w; height: b.h; background: Theme.hit; }
                                     for b in p.current: Rectangle { x: b.x; y: b.y; width: b.w; height: b.h; background: Theme.current-hit; }
                                     for b in p.selection: Rectangle { x: b.x; y: b.y; width: b.w; height: b.h; background: Theme.selection; }
-                                    for b in p.draft: Rectangle { x: b.x; y: b.y; width: b.w; height: b.h; border-width: 2px; border-color: Theme.accent; background: #D93A2B1f; }
+                                    // recadrage : hors du cadre assombri, bords et coins à tirer
+                                    for b in p.draft: Rectangle {
+                                        Rectangle { x: 0; y: 0; width: parent.width; height: b.y; background: #00000073; }
+                                        Rectangle { x: 0; y: b.y + b.h; width: parent.width; height: parent.height - b.y - b.h; background: #00000073; }
+                                        Rectangle { x: 0; y: b.y; width: b.x; height: b.h; background: #00000073; }
+                                        Rectangle { x: b.x + b.w; y: b.y; width: parent.width - b.x - b.w; height: b.h; background: #00000073; }
+                                        Rectangle { x: b.x; y: b.y; width: b.w; height: b.h; border-width: 2px; border-color: Theme.accent; }
+                                        Rectangle { x: b.x + b.w / 3; y: b.y; width: 1px; height: b.h; background: #D93A2B55; }
+                                        Rectangle { x: b.x + b.w * 2 / 3; y: b.y; width: 1px; height: b.h; background: #D93A2B55; }
+                                        Rectangle { x: b.x; y: b.y + b.h / 3; width: b.w; height: 1px; background: #D93A2B55; }
+                                        Rectangle { x: b.x; y: b.y + b.h * 2 / 3; width: b.w; height: 1px; background: #D93A2B55; }
+                                        for c in [{x: 0, y: 0}, {x: 1, y: 0}, {x: 0, y: 1}, {x: 1, y: 1}]: Rectangle {
+                                            x: b.x + c.x * b.w - 7px; y: b.y + c.y * b.h - 7px; width: 14px; height: 14px;
+                                            background: white; border-width: 2px; border-color: Theme.accent; border-radius: 2px;
+                                        }
+                                        for c in [{x: 0.5, y: 0, w: 28px, h: 6px}, {x: 0.5, y: 1, w: 28px, h: 6px}, {x: 0, y: 0.5, w: 6px, h: 28px}, {x: 1, y: 0.5, w: 6px, h: 28px}]: Rectangle {
+                                            x: b.x + c.x * b.w - c.w / 2; y: b.y + c.y * b.h - c.h / 2; width: c.w; height: c.h;
+                                            background: white; border-width: 1px; border-color: Theme.accent; border-radius: 3px;
+                                        }
+                                    }
                                     for b in p.fields: Rectangle { x: b.x; y: b.y; width: b.w; height: b.h; background: #2563eb1c; border-width: 1px; border-color: #2563eb66; }
                                     for b in p.marked: Rectangle { x: b.x - 2px; y: b.y - 2px; width: b.w + 4px; height: b.h + 4px; border-width: 2px; border-color: Theme.accent; }
                                     if p.path != "": Path {
@@ -1172,18 +1232,23 @@ export component AppWindow inherits Window {
                                     }
                                     pta := TouchArea {
                                         enabled: root.tool != "hand"; // outil Main : le fond de la vue s'en charge
-                                        mouse-cursor: root.crop-mode || root.drawing ? MouseCursor.crosshair : MouseCursor.text;
-                                        double-clicked => { root.page-double(p.index, self.mouse-x, self.mouse-y); }
+                                        // recadrage : les poignées débordent de la page, la zone aussi (12 px)
+                                        x: root.crop-mode ? -12px : 0px;
+                                        y: root.crop-mode ? -12px : 0px;
+                                        width: parent.width - 2 * self.x;
+                                        height: parent.height - 2 * self.y;
+                                        mouse-cursor: root.crop-mode ? root.crop-cursor(p.draft[0], self.mouse-x + self.x, self.mouse-y + self.y) : root.drawing ? MouseCursor.crosshair : MouseCursor.text;
+                                        double-clicked => { root.page-double(p.index, self.mouse-x + self.x, self.mouse-y + self.y); }
                                         pointer-event(e) => {
                                             if (e.button == PointerEventButton.left && e.kind == PointerEventKind.down) {
                                                 keys.focus();
-                                                root.page-press(p.index, self.mouse-x, self.mouse-y);
+                                                root.page-press(p.index, self.mouse-x + self.x, self.mouse-y + self.y);
                                             }
                                             if (e.button == PointerEventButton.left && e.kind == PointerEventKind.up) {
-                                                root.page-release(p.index, self.mouse-x, self.mouse-y);
+                                                root.page-release(p.index, self.mouse-x + self.x, self.mouse-y + self.y);
                                             }
                                         }
-                                        moved => { if (self.pressed) { root.page-drag(p.index, self.mouse-x, self.mouse-y); } }
+                                        moved => { if (self.pressed) { root.page-drag(p.index, self.mouse-x + self.x, self.mouse-y + self.y); } }
                                         scroll-event(e) => {
                                             if (e.modifiers.control) { root.wheel-zoom(e.delta-y); return accept; }
                                             return reject;
@@ -1218,6 +1283,28 @@ export component AppWindow inherits Window {
                                         accepted => { root.action("editor-commit"); }
                                     }
                                     }
+                                }
+                            }
+                            if root.crop-mode: Rectangle {
+                                x: (parent.width - self.width) / 2;
+                                y: parent.height - self.height - 16px;
+                                width: min(parent.width - 24px, 640px);
+                                height: 52px;
+                                background: Theme.layer;
+                                border-radius: 8px;
+                                border-width: 1px;
+                                border-color: Theme.border;
+                                drop-shadow-blur: 12px;
+                                drop-shadow-color: #00000040;
+                                HorizontalLayout {
+                                    padding-left: 14px;
+                                    padding-right: 10px;
+                                    spacing: 10px;
+                                    Image { source: Icons.crop; width: 18px; colorize: Theme.accent; y: (parent.height - self.height) / 2; }
+                                    Text { text: "Tirez les bords ou les coins pour garder une zone."; color: Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                    CheckBox { text: "Toutes les pages"; checked <=> root.crop-all; }
+                                    Button { text: "Annuler"; y: (parent.height - self.height) / 2; clicked => { root.action("crop-cancel"); } }
+                                    PrimaryButton { text: "Appliquer"; y: (parent.height - self.height) / 2; clicked => { root.action("crop-apply"); } }
                                 }
                             }
                         }
@@ -1517,18 +1604,50 @@ export component AppWindow inherits Window {
                 spacing: 10px;
                 Text { text: "Autre couleur"; font-size: 16px; font-weight: 600; color: Theme.text; }
                 Text { text: "Code de la couleur, par exemple #2E7D32 (vert foncé) :"; color: Theme.text2; wrap: word-wrap; }
-                hex := LineEdit { placeholder-text: "#RRGGBB"; accepted(t) => { color-popup.close(); root.custom-color-set(root.color-for-text, t); } }
+                hex := LineEdit { placeholder-text: "#RRGGBB"; edited => { root.pages-message = ""; } accepted(t) => { root.color-go(t); } }
+                if root.pages-message != "": Text { text: root.pages-message; color: Theme.accent; wrap: word-wrap; }
                 HorizontalLayout {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { color-popup.close(); } }
-                    Button { text: "OK"; primary: true; clicked => { color-popup.close(); root.custom-color-set(root.color-for-text, hex.text); } }
+                    PrimaryButton { text: "OK"; clicked => { root.color-go(hex.text); } }
                 }
             }
         }
     }
 
     // ----- menu ⋯ -----------------------------------------------------------------------------
+    save-menu := PopupWindow {
+        x: root.width - 252px;
+        y: 96px;
+        width: 240px;
+        Rectangle {
+            background: Theme.layer;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000040;
+            VerticalLayout {
+                padding: 4px;
+                for item in [
+                    { label: "Enregistrer sous…  (Ctrl+Maj+S)", action: "save-as" },
+                    { label: "Enregistrer une copie…", action: "save-copy" },
+                ]: Rectangle {
+                    height: 32px;
+                    border-radius: 4px;
+                    background: smta.has-hover ? Theme.hover : transparent;
+                    Text { x: 10px; text: item.label; color: Theme.text; vertical-alignment: center; }
+                    accessible-role: button;
+                    accessible-label: item.label;
+                    accessible-action-default => { save-menu.close(); root.menu-run(item.action); }
+                    FocusRing { radius: 4px; activated => { save-menu.close(); root.menu-run(item.action); } }
+                    smta := TouchArea { clicked => { root.menu-run(item.action); } }
+                }
+            }
+        }
+    }
+
     menu := PopupWindow {
         x: root.width - 312px;
         y: 48px;
@@ -1650,7 +1769,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { password-popup.close(); root.password-cancelled(); } }
-                    Button { text: "Ouvrir"; primary: true; clicked => { password-popup.close(); root.password-entered(password-field.text); } }
+                    PrimaryButton { text: "Ouvrir"; clicked => { password-popup.close(); root.password-entered(password-field.text); } }
                 }
             }
         }
@@ -1698,7 +1817,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { merge-popup.close(); } }
-                    Button { text: "Fusionner…"; primary: true; enabled: root.merge-names.length >= 2; clicked => { merge-popup.close(); root.merge-command("run"); } }
+                    PrimaryButton { text: "Fusionner…"; enabled: root.merge-names.length >= 2; clicked => { merge-popup.close(); root.merge-command("run"); } }
                 }
             }
         }
@@ -1735,7 +1854,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { split-popup.close(); } }
-                    Button { text: "Scinder…"; primary: true; clicked => {
+                    PrimaryButton { text: "Scinder…"; clicked => {
                         root.pages-message = split-mode.current-index == 0 ? root.pages-error(root.split-ranges) : "";
                         if root.pages-message == "" {
                             split-popup.close();
@@ -1768,7 +1887,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { note-popup.close(); } }
-                    Button { text: "OK"; primary: true; clicked => { note-popup.close(); root.note-done(root.note-text); } }
+                    PrimaryButton { text: "OK"; clicked => { note-popup.close(); root.note-done(root.note-text); } }
                 }
             }
         }
@@ -1835,9 +1954,8 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { header-popup.close(); } }
-                    Button {
+                    PrimaryButton {
                         text: "Ajouter";
-                        primary: true;
                         clicked => {
                             root.pages-message = root.pages-error(h-pages.text);
                             if root.pages-message != "" { return; }
@@ -1898,9 +2016,8 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { watermark-popup.close(); } }
-                    Button {
+                    PrimaryButton {
                         text: "Ajouter";
-                        primary: true;
                         clicked => {
                             root.pages-message = root.pages-error(w-pages.text);
                             if root.pages-message != "" { return; }
@@ -1992,14 +2109,17 @@ export component AppWindow inherits Window {
                 p-copy := CheckBox { text: "Copier le texte et les images"; checked: true; }
                 p-annotate := CheckBox { text: "Commenter et remplir les formulaires"; checked: true; }
                 p-modify := CheckBox { text: "Modifier et réorganiser les pages"; checked: true; }
+                if root.pages-message != "": Text { text: root.pages-message; color: Theme.accent; wrap: word-wrap; }
                 HorizontalLayout {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { protect-popup.close(); } }
-                    Button {
+                    PrimaryButton {
                         text: "Protéger";
-                        primary: true;
                         clicked => {
+                            root.pages-message = root.protect-error(p-open.text, p-open2.text, p-owner.text, p-owner2.text,
+                                                                    p-print.checked, p-copy.checked, p-annotate.checked, p-modify.checked);
+                            if root.pages-message != "" { return; }
                             protect-popup.close();
                             root.protect-run(p-open.text, p-open2.text, p-owner.text, p-owner2.text,
                                              p-print.checked, p-copy.checked, p-annotate.checked, p-modify.checked);
@@ -2036,7 +2156,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { owner-popup.close(); } }
-                    Button { text: "OK"; primary: true; clicked => { owner-popup.close(); root.owner-entered(owner-field.text); } }
+                    PrimaryButton { text: "OK"; clicked => { owner-popup.close(); root.owner-entered(owner-field.text); } }
                 }
             }
         }
@@ -2068,7 +2188,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { props-popup.close(); } }
-                    Button { text: "Enregistrer"; primary: true; clicked => { props-popup.close(); root.props-save(); } }
+                    PrimaryButton { text: "Enregistrer"; clicked => { props-popup.close(); root.props-save(); } }
                 }
             }
         }
@@ -2102,9 +2222,8 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { clean-popup.close(); } }
-                    Button {
+                    PrimaryButton {
                         text: "Nettoyer";
-                        primary: true;
                         clicked => { clean-popup.close(); root.clean-run(c-meta.checked, c-js.checked, c-files.checked, c-thumbs.checked, c-hidden.checked, c-links.checked, c-forms.checked); }
                     }
                 }
@@ -2160,7 +2279,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { ocr-popup.close(); } }
-                    Button { text: "Reconnaître"; primary: true; clicked => { root.ocr-go(o-lang.current-index, o-pages.text, o-all.checked, o-dpi.value); } }
+                    PrimaryButton { text: "Reconnaître"; clicked => { root.ocr-go(o-lang.current-index, o-pages.text, o-all.checked, o-dpi.value); } }
                 }
             }
         }
@@ -2217,7 +2336,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { translate-popup.close(); } }
-                    Button { text: "Traduire…"; primary: true; clicked => { root.translate-go(t-lang.current-index, t-pages.text, t-key.text, t-remember.checked); } }
+                    PrimaryButton { text: "Traduire…"; clicked => { root.translate-go(t-lang.current-index, t-pages.text, t-key.text, t-remember.checked); } }
                 }
             }
         }
@@ -2248,7 +2367,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { compress-popup.close(); } }
-                    Button { text: "Réduire…"; primary: true; clicked => { compress-popup.close(); root.compress-run(c-level.current-index); } }
+                    PrimaryButton { text: "Réduire…"; clicked => { compress-popup.close(); root.compress-run(c-level.current-index); } }
                 }
             }
         }
@@ -2290,7 +2409,7 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { images-popup.close(); } }
-                    Button { text: "Exporter…"; primary: true; clicked => {
+                    PrimaryButton { text: "Exporter…"; clicked => {
                         root.pages-message = root.pages-error(i-pages.text);
                         if root.pages-message != "" { return; }
                         images-popup.close();
@@ -2358,9 +2477,8 @@ export component AppWindow inherits Window {
                     if sig-mode.current-index == 2: Button { text: "Choisir l'image…"; clicked => { root.sig-import(); } }
                     Rectangle { horizontal-stretch: 1; }
                     Button { text: "Annuler"; clicked => { sig-create-popup.close(); } }
-                    Button {
+                    PrimaryButton {
                         text: sig-remember.checked ? "Enregistrer" : "Placer";
-                        primary: true;
                         clicked => { sig-create-popup.close(); root.sig-save(sig-mode.current-index, pad.width / 1px, pad.height / 1px, sig-remember.checked); }
                     }
                 }
@@ -2417,9 +2535,8 @@ export component AppWindow inherits Window {
                     alignment: end;
                     spacing: 8px;
                     Button { text: "Annuler"; clicked => { digital-popup.close(); } }
-                    Button {
+                    PrimaryButton {
                         text: "Signer…";
-                        primary: true;
                         clicked => {
                             digital-popup.close();
                             root.digital-run(root.pfx-path, d-pw.text, d-reason.text, d-location.text, d-tsa.checked, root.tsa-url, d-image.current-index);

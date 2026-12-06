@@ -82,6 +82,53 @@ fn to_view(r: &Rect, (w, h): (f32, f32), rotation: i32, zoom: f32) -> Area {
     Area { x: x0 * zoom, y: y0 * zoom, w: (x1 - x0) * zoom, h: (y1 - y0) * zoom }
 }
 
+/// Recadrage : bords saisis en `(x, y)` (pixels de la page affichée) - gauche 1, haut 2,
+/// droite 4, bas 8 ; 15 à l'intérieur (déplacer le cadre) ; 0 en dehors.
+fn crop_handle(q: &Area, x: f32, y: f32) -> u8 {
+    const TOL: f32 = 10.0;
+    let (l, t, r, b) = (q.x, q.y, q.x + q.w, q.y + q.h);
+    if x < l - TOL || x > r + TOL || y < t - TOL || y > b + TOL {
+        return 0;
+    }
+    let mut mask = 0;
+    if (x - l).abs() <= TOL && (x - l).abs() <= (x - r).abs() {
+        mask |= 1;
+    } else if (x - r).abs() <= TOL {
+        mask |= 4;
+    }
+    if (y - t).abs() <= TOL && (y - t).abs() <= (y - b).abs() {
+        mask |= 2;
+    } else if (y - b).abs() <= TOL {
+        mask |= 8;
+    }
+    if mask == 0 { 15 } else { mask }
+}
+
+/// Cadre `q` après un glisser de `(dx, dy)` pixels sur les bords `mask`, sans sortir de la
+/// page `(pw, ph)` ni descendre sous 20 pixels de côté.
+fn crop_adjust(q: &Area, mask: u8, dx: f32, dy: f32, (pw, ph): (f32, f32)) -> Area {
+    const MIN: f32 = 20.0;
+    if mask == 15 {
+        let x = (q.x + dx).min(pw - q.w).max(0.0);
+        let y = (q.y + dy).min(ph - q.h).max(0.0);
+        return Area { x, y, w: q.w, h: q.h };
+    }
+    let (mut l, mut t, mut r, mut b) = (q.x, q.y, q.x + q.w, q.y + q.h);
+    if mask & 1 != 0 {
+        l = (l + dx).min(r - MIN).max(0.0);
+    }
+    if mask & 4 != 0 {
+        r = (r + dx).max(l + MIN).min(pw);
+    }
+    if mask & 2 != 0 {
+        t = (t + dy).min(b - MIN).max(0.0);
+    }
+    if mask & 8 != 0 {
+        b = (b + dy).max(t + MIN).min(ph);
+    }
+    Area { x: l, y: t, w: r - l, h: b - t }
+}
+
 /// Point en pixels sur la page affichée → point en points (repère de la page).
 fn from_view(px: f32, py: f32, (w, h): (f32, f32), rotation: i32, zoom: f32) -> (f32, f32) {
     let (x, y) = (px / zoom, py / zoom);
@@ -243,6 +290,8 @@ pub struct App {
     password: Option<PendingOpen>,
     toast_timer: Timer,
     crop_mode: bool,
+    /// Recadrage en cours de glisser : bords saisis, point de départ (pixels), cadre de départ.
+    crop_grab: Option<(u8, (f32, f32), Area)>,
     merge_files: Vec<PathBuf>,
     close_after_save: Option<DocId>,
     quit_after_saves: usize,
@@ -895,15 +944,39 @@ impl App {
         }
     }
 
+    /// Recadrage : saisir un bord, un coin ou le cadre ; sur une autre page, le cadre y passe.
+    fn crop_press(&mut self, page: usize, x: f32, y: f32) {
+        let Some(tab) = self.tab() else { return };
+        let Some(&size) = tab.sizes.get(page) else { return };
+        let (a, b) = match tab.crop {
+            Some((p, a, b)) if p == page => (a, b),
+            _ => ((0.0, 0.0), size),
+        };
+        tab.crop = Some((page, a, b));
+        let q = to_view(&Rect::new(a.0, a.1, b.0, b.1), size, tab.rotation, tab.zoom);
+        let mask = crop_handle(&q, x, y);
+        self.crop_grab = (mask != 0).then_some((mask, (x, y), q));
+        self.update_view();
+    }
+
+    fn crop_drag(&mut self, page: usize, x: f32, y: f32) {
+        let Some((mask, (x0, y0), q)) = self.crop_grab.clone() else { return };
+        let Some(tab) = self.tab() else { return };
+        let Some((p, ..)) = tab.crop.filter(|c| c.0 == page) else { return };
+        let size = tab.sizes[p];
+        let page_px = to_view(&Rect::new(0.0, 0.0, size.0, size.1), size, tab.rotation, tab.zoom);
+        let n = crop_adjust(&q, mask, x - x0, y - y0, (page_px.w, page_px.h));
+        let a = from_view(n.x, n.y, size, tab.rotation, tab.zoom);
+        let b = from_view(n.x + n.w, n.y + n.h, size, tab.rotation, tab.zoom);
+        tab.crop = Some((p, (a.0.min(b.0), a.1.min(b.1)), (a.0.max(b.0), a.1.max(b.1))));
+        self.update_view();
+    }
+
     pub fn page_press(&mut self, page: usize, x: f32, y: f32) {
-        let Some(pt) = self.page_point(page, x, y) else { return };
         if self.crop_mode {
-            if let Some(tab) = self.tab() {
-                tab.crop = Some((page, pt, pt));
-            }
-            self.update_view();
-            return;
+            return self.crop_press(page, x, y);
         }
+        let Some(pt) = self.page_point(page, x, y) else { return };
         if self.tool_press(page, pt) {
             return;
         }
@@ -916,20 +989,14 @@ impl App {
     }
 
     pub fn page_drag(&mut self, page: usize, x: f32, y: f32) {
+        if self.crop_mode {
+            return self.crop_drag(page, x, y);
+        }
         let Some(pt) = self.page_point(page, x, y) else { return };
-        let crop_mode = self.crop_mode;
-        if !crop_mode && self.tool_drag(page, pt) {
+        if self.tool_drag(page, pt) {
             return;
         }
         let Some(tab) = self.tab() else { return };
-        if crop_mode {
-            if let Some((p, a, _)) = tab.crop.filter(|c| c.0 == page) {
-                let (w, h) = tab.sizes[p];
-                tab.crop = Some((p, a, (pt.0.clamp(0.0, w), pt.1.clamp(0.0, h))));
-                self.update_view();
-            }
-            return;
-        }
         let Some((start_page, start, _)) = tab.press else { return };
         if start_page != page {
             return; // ponytail : sélection limitée à la page de départ, comme en Python
@@ -944,7 +1011,7 @@ impl App {
 
     pub fn page_release(&mut self, page: usize, x: f32, y: f32) {
         if self.crop_mode {
-            self.crop_done();
+            self.crop_grab = None; // le cadre reste : Appliquer (Entrée) ou Annuler (Échap)
             return;
         }
         if self.tool_release(page) {
@@ -1191,6 +1258,7 @@ pub fn install(ui: &AppWindow, files: Vec<PathBuf>) {
         password: None,
         toast_timer: Timer::default(),
         crop_mode: false,
+        crop_grab: None,
         merge_files: vec![],
         close_after_save: None,
         quit_after_saves: 0,
@@ -1270,6 +1338,11 @@ pub fn install(ui: &AppWindow, files: Vec<PathBuf>) {
     ui.on_page_double(|p, x, y| with_app(move |app| app.page_double(p.max(0) as usize, x, y)));
     ui.on_note_done(|t| after_popup(move |app| app.note_done(t.to_string())));
     ui.on_choice_picked(|i| after_popup(move |app| app.choice_picked(i.max(0) as usize)));
+    // Vérifiées avant de fermer la fenêtre : l'erreur s'y affiche, la saisie reste.
+    ui.on_protect_error(|open, open2, owner, owner2, print, copy, annotate, modify| {
+        forms_ui::protect_check(&open, &open2, &owner, &owner2, [print, copy, annotate, modify]).err().unwrap_or_default().into()
+    });
+    ui.on_color_error(|hex| annot_ui::parse_hex(&hex).err().unwrap_or_default().into());
     ui.on_protect_run(|open, open2, owner, owner2, print, copy, annotate, modify| after_popup(move |app| {
         app.protect_run(open.into(), open2.into(), owner.into(), owner2.into(), [print, copy, annotate, modify])
     }));
@@ -1359,6 +1432,24 @@ pub fn install(ui: &AppWindow, files: Vec<PathBuf>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recadrage_bords_et_coins() {
+        let q = Area { x: 100.0, y: 100.0, w: 200.0, h: 100.0 };
+        assert_eq!(crop_handle(&q, 100.0, 150.0), 1); // bord gauche
+        assert_eq!(crop_handle(&q, 302.0, 205.0), 4 | 8); // coin bas droit
+        assert_eq!(crop_handle(&q, 200.0, 150.0), 15); // intérieur : déplacer
+        assert_eq!(crop_handle(&q, 20.0, 20.0), 0); // dehors
+        // tirer le bord gauche vers la droite ; jamais plus étroit que 20 px ni hors page
+        let r = crop_adjust(&q, 1, 50.0, 0.0, (600.0, 800.0));
+        assert_eq!((r.x, r.w), (150.0, 150.0));
+        let r = crop_adjust(&q, 1, 500.0, 0.0, (600.0, 800.0));
+        assert_eq!((r.x, r.w), (280.0, 20.0));
+        let r = crop_adjust(&q, 4 | 8, 1000.0, 1000.0, (600.0, 800.0));
+        assert_eq!((r.x + r.w, r.y + r.h), (600.0, 800.0));
+        let r = crop_adjust(&q, 15, -500.0, 30.0, (600.0, 800.0)); // déplacer, bloqué à gauche
+        assert_eq!((r.x, r.y, r.w, r.h), (0.0, 130.0, 200.0, 100.0));
+    }
 
     #[test]
     fn view_and_page_coordinates_round_trip() {

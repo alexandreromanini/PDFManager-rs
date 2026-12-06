@@ -3,6 +3,25 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 Le détail de chaque fonction est dans [docs/FEATURES.md](docs/FEATURES.md).
 
+## [Non publié]
+
+### Modifié
+- **Recadrer** comme dans une application photo : un cadre couvre la page, on tire ses quatre
+  bords ou ses coins (ou on le déplace), l'extérieur est assombri ; Appliquer (Entrée) ou
+  Annuler (Échap), avec une case « Toutes les pages ».
+- Les commandes du menu « ⋯ » sont visibles : boutons Pivoter l'affichage, Présentation,
+  Imprimer et Propriétés dans la barre du document, flèche à côté d'« Enregistrer » pour
+  Enregistrer sous et Enregistrer une copie, et nouvelle section **Fichier et affichage** du
+  catalogue (plein écran, thème, mises à jour, journaux, à propos…).
+- Finition (revue avec les principes de design d'Apple, style Windows 11 gardé) : tous les
+  boutons principaux des fenêtres prennent l'accent rouge de l'application (au lieu du bleu
+  de Windows) ; boutons, lignes du catalogue, tuiles et onglets réagissent dès l'appui.
+
+### Corrigé
+- Fenêtres « Protéger » et « Autre couleur » : une saisie erronée s'affiche dans la fenêtre,
+  qui reste ouverte (plus besoin de tout ressaisir), comme dans la version Python.
+- Texte d'un scan (OCR) : message clair au lieu d'une mention périmée (« phase 6 »).
+
 ## [0.9.1] - 2026-11-23
 
 ### Modifié

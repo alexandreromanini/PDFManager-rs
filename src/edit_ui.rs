@@ -184,14 +184,21 @@ impl App {
             "insert-images" => self.insert_images(),
             "extract" => self.extract(targets),
             "crop" => {
-                if self.current_tab().is_some() {
+                if let Some(tab) = self.tab() {
+                    // comme une application photo : le cadre part de la page entière
+                    let page = tab.current;
+                    tab.crop = tab.sizes.get(page).map(|&size| (page, (0.0, 0.0), size));
                     self.crop_mode = true;
+                    self.crop_grab = None;
+                    self.ui().set_crop_all(false);
                     self.sync_state();
-                    self.toast("Tracez sur la page la zone à garder (Échap pour annuler).");
+                    self.update_view(); // la barre du recadrage explique le geste
                 }
             }
+            "crop-apply" => self.crop_done(),
             "crop-cancel" => {
                 self.crop_mode = false;
+                self.crop_grab = None;
                 if let Some(tab) = self.tab() {
                     tab.crop = None;
                 }
@@ -428,27 +435,31 @@ impl App {
         });
     }
 
+    /// Appliquer le cadre : à toutes les pages si la case est cochée, sinon aux vignettes
+    /// sélectionnées qui contiennent la page du cadre, sinon à cette page.
     pub(super) fn crop_done(&mut self) {
+        let all = self.ui().get_crop_all();
         self.crop_mode = false;
-        let pages = self.targets();
+        self.crop_grab = None;
+        let targets = self.targets();
         let Some(tab) = self.tab() else { return };
+        let count = tab.sizes.len();
         let Some((page, a, b)) = tab.crop.take() else {
             self.sync_state();
             return;
         };
+        let (w, h) = tab.sizes[page];
         let rect = Rect::new(a.0, a.1, b.0, b.1);
         self.sync_state();
         self.update_view();
-        if rect.width() < 10.0 || rect.height() < 10.0 {
-            self.toast("Zone trop petite : recadrage abandonné.");
-            return;
+        if rect.x0 < 0.5 && rect.y0 < 0.5 && rect.x1 > w - 0.5 && rect.y1 > h - 0.5 {
+            return self.toast("Cadre inchangé : rien à recadrer.");
         }
-        let pages = if pages.contains(&page) { pages } else { vec![page] };
-        let text = format!("Garder cette zone sur {} ({}) ?\n(Ctrl+Z pour annuler)",
-                           if pages.len() > 1 { "les pages" } else { "la page" }, edit::format_pages(&pages));
-        if ask("Recadrer", &text) {
-            self.edit("", move |pdf| edit::crop(pdf, page, rect, &pages).map(|_| Some(pages)));
-        }
+        let pages: Vec<usize> = if all { (0..count).collect() } else if targets.contains(&page) { targets } else { vec![page] };
+        let done = format!("{} recadrée{} (Ctrl+Z pour annuler).",
+                           if pages.len() > 1 { format!("{} pages", pages.len()) } else { "Page".into() },
+                           if pages.len() > 1 { "s" } else { "" });
+        self.edit(&done, move |pdf| edit::crop(pdf, page, rect, &pages).map(|_| Some(pages)));
     }
 
     // ----- fusionner, scinder -----------------------------------------------------------------

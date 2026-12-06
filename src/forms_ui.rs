@@ -168,13 +168,10 @@ impl App {
 
     #[allow(clippy::too_many_arguments)]
     pub fn protect_run(&mut self, open: String, open2: String, owner: String, owner2: String, allow: [bool; 4]) {
-        if open != open2 || owner != owner2 {
-            return self.error("Les confirmations ne correspondent pas aux mots de passe.");
-        }
-        let allow: Vec<&'static str> = security::PERMISSIONS.iter().zip(allow).filter(|(_, a)| *a).map(|(p, _)| p.0).collect();
-        if let Err(e) = security::check(&open, &owner, &allow) {
-            return self.error(&e);
-        }
+        let allow = match protect_check(&open, &open2, &owner, &owner2, allow) {
+            Ok(allow) => allow,
+            Err(e) => return self.error(&e),
+        };
         self.edit("Protection prête : elle s'appliquera au fichier à l'enregistrement (Ctrl+S).",
                   move |pdf| security::protect(pdf, &open, &owner, &allow).map(|_| None));
     }
@@ -487,11 +484,13 @@ impl App {
     }
 
     /// Mot de passe des permissions saisi (fenêtre « Retirer la protection »).
+    #[cfg_attr(not(feature = "capture"), allow(dead_code))] // tests de bout en bout
     pub fn owner_password(&mut self, password: String) {
         self.unprotect(Some(password));
     }
 
     /// Mode capture : état de l'application sur la sortie d'erreur (vérifié par l'audit).
+    #[cfg_attr(not(feature = "capture"), allow(dead_code))]
     pub fn dump_state(&mut self) {
         let current = self.current;
         let on_home = self.on_home;
@@ -509,10 +508,21 @@ impl App {
     }
 }
 
-const SECTIONS: [&str; 6] = ["Organiser", "Modifier", "Commenter", "Convertir et optimiser", "Signer et protéger", "Assistant IA"];
+/// Saisie de la fenêtre « Protéger » : permissions gardées, ou l'erreur à afficher dedans.
+pub(super) fn protect_check(open: &str, open2: &str, owner: &str, owner2: &str, allow: [bool; 4])
+                            -> Result<Vec<&'static str>, String> {
+    if open != open2 || owner != owner2 {
+        return Err("Les confirmations ne correspondent pas aux mots de passe.".into());
+    }
+    let allow: Vec<&'static str> = security::PERMISSIONS.iter().zip(allow).filter(|(_, a)| *a).map(|(p, _)| p.0).collect();
+    security::check(open, owner, &allow).map(|_| allow)
+}
+
+const SECTIONS: [&str; 7] = ["Organiser", "Modifier", "Commenter", "Convertir et optimiser", "Signer et protéger", "Assistant IA",
+                              "Fichier et affichage"];
 
 /// Catalogue d'outils, dans l'ordre de l'interface : (section, libellé, mots-clés).
-const CATALOG: [(&str, &str, &str); 26] = [
+const CATALOG: [(&str, &str, &str); 38] = [
     ("Organiser", "Organiser les pages", "pivoter supprimer extraire inserer recadrer deplacer page vierge"),
     ("Organiser", "Fusionner des PDF", "combiner assembler rassembler"),
     ("Organiser", "Scinder un PDF", "separer decouper diviser"),
@@ -539,6 +549,18 @@ const CATALOG: [(&str, &str, &str); 26] = [
     ("Signer et protéger", "Protéger par mot de passe", "chiffrer securite permissions"),
     ("Signer et protéger", "Retirer la protection", "dechiffrer mot de passe"),
     ("Assistant IA", "Résumer, poser des questions", "ia intelligence artificielle resume assistant"),
+    ("Fichier et affichage", "Enregistrer sous…", "fichier sauvegarder nom dossier"),
+    ("Fichier et affichage", "Enregistrer une copie…", "fichier sauvegarder dupliquer"),
+    ("Fichier et affichage", "Imprimer…", "imprimante papier"),
+    ("Fichier et affichage", "Propriétés du document…", "titre auteur sujet mots-cles infos"),
+    ("Fichier et affichage", "Plein écran", "affichage ecran agrandir"),
+    ("Fichier et affichage", "Présentation", "diaporama projeter affichage"),
+    ("Fichier et affichage", "Pivoter l'affichage", "rotation tourner vue"),
+    ("Fichier et affichage", "Thème clair ou sombre", "theme mode sombre clair nuit couleurs"),
+    ("Fichier et affichage", "Rechercher des mises à jour…", "version nouvelle telecharger aide"),
+    ("Fichier et affichage", "Outils externes détectés…", "ghostscript libreoffice aide"),
+    ("Fichier et affichage", "Dossier des journaux", "log erreurs plantage aide"),
+    ("Fichier et affichage", "À propos", "version licence aide"),
 ];
 
 /// Minuscules sans accents (recherche d'outil).
@@ -568,6 +590,8 @@ mod tests {
         assert_eq!(find("COMPRESSER"), ["Réduire la taille"]);
         assert_eq!(find("mot de passe").len(), 2);
         assert_eq!(find("surligner"), ["Surligner"]);
+        assert_eq!(find("imprimer"), ["Imprimer…"]);
+        assert_eq!(find("sombre"), ["Thème clair ou sombre"]);
         assert_eq!(find("commentaire").len(), 11);
         assert!(find("zzz").is_empty());
     }

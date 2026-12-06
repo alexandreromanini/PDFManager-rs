@@ -58,6 +58,13 @@ pub(super) enum NoteTarget {
     FieldName(usize, Rect, &'static str),
 }
 
+/// « #2E7D32 » → 0x2E7D32, ou l'erreur à afficher dans la fenêtre « Autre couleur ».
+pub(super) fn parse_hex(hex: &str) -> Result<u32, String> {
+    let h = hex.trim().trim_start_matches('#');
+    (h.len() == 6).then(|| u32::from_str_radix(h, 16).ok()).flatten()
+        .ok_or_else(|| format!("« {} » n'est pas un code de couleur (exemple : #2E7D32).", hex.trim()))
+}
+
 impl App {
     fn author(&self) -> String {
         let a = self.settings.author.trim();
@@ -181,9 +188,9 @@ impl App {
 
     /// « Autre couleur… » : code #RRGGBB.
     pub fn custom_color_set(&mut self, text: bool, hex: &str) {
-        let h = hex.trim().trim_start_matches('#');
-        let Some(rgb) = (h.len() == 6).then(|| u32::from_str_radix(h, 16).ok()).flatten() else {
-            return self.error(&format!("« {} » n'est pas un code de couleur (exemple : #2E7D32).", hex.trim()));
+        let rgb = match parse_hex(hex) {
+            Ok(rgb) => rgb,
+            Err(e) => return self.error(&e),
         };
         self.custom[text as usize] = Some(rgb);
         let c = slint::Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8);

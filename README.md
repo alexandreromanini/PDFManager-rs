@@ -29,8 +29,7 @@ Edit, annotate, sign, OCR, translate and compress PDFs, with no account and no w
   in one app, free and open source.
 - The installer is 16 MB and the app starts instantly. It is built on [MuPDF](https://mupdf.com),
   the engine behind many PDF readers.
-- Your documents are processed on your computer. Nothing is uploaded,
-  except the text you choose to translate with DeepL.
+- Your documents are processed on your computer. Nothing is uploaded, except the text you choose to translate with DeepL.
 - A modern Windows 11 look, with light and dark themes, tabs, drag and drop and keyboard shortcuts.
 - Every change can be undone and files are saved atomically. Signed documents are saved
   incrementally, so their signatures stay valid.

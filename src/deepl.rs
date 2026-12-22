@@ -59,9 +59,9 @@ fn parse_response(body: &str, expected: usize) -> Result<Vec<String>, String> {
 
 fn status_message(code: u16) -> String {
     match code {
-        403 => "Clé DeepL refusée : vérifiez-la (compte DeepL, rubrique « Clés d'API »).".into(),
+        403 => "Clé DeepL refusée. Vérifiez-la (compte DeepL, rubrique « Clés d'API »).".into(),
         456 => "Quota DeepL du mois épuisé (500 000 caractères avec une clé gratuite).".into(),
-        429 | 529 => "DeepL reçoit trop de demandes : réessayez dans quelques minutes.".into(),
+        429 | 529 => "DeepL reçoit trop de demandes. Réessayez dans quelques minutes.".into(),
         c => format!("DeepL a répondu par une erreur ({c})."),
     }
 }
@@ -94,7 +94,7 @@ pub fn translate(key: &str, texts: &[String], target: &str, cancel: &AtomicBool,
                     wait *= 2;
                 }
                 Err(ureq::Error::StatusCode(c)) => return Err(status_message(c)),
-                Err(e) => return Err(format!("Impossible de joindre DeepL ({e}) : vérifiez la connexion Internet.")),
+                Err(e) => return Err(format!("Impossible de joindre DeepL ({e}). Vérifiez la connexion Internet.")),
                 Ok(mut resp) => break resp.body_mut().read_to_string().map_err(|e| e.to_string())?,
             }
         };

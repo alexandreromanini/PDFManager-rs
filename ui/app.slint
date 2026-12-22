@@ -826,7 +826,7 @@ export component AppWindow inherits Window {
                         }
                         if root.picked-info != "": Text { text: root.picked-info; color: Theme.text2; wrap: word-wrap; font-size: 12px; }
                         Text {
-                            text: "Sélection : cliquez un commentaire pour le sélectionner, glissez-le pour le déplacer, double-cliquez pour modifier son texte, Suppr pour le supprimer. Échap revient à la sélection.";
+                            text: "Avec l'outil Sélection, cliquez un commentaire pour le sélectionner, glissez-le pour le déplacer, double-cliquez pour modifier son texte, Suppr pour le supprimer. Échap revient à la sélection.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
@@ -884,19 +884,19 @@ export component AppWindow inherits Window {
                         ToolRow { icon: Icons.redact; text: "Appliquer les caviardages…"; clicked => { root.action("redact-apply"); } }
                         ToolRow { icon: Icons.eraser; text: "Nettoyer le document…"; clicked => { root.action("clean"); } }
                         Text {
-                            text: "Modifier le texte : cliquez un paragraphe et corrigez-le sur la page, puis cliquez à côté (Échap pour annuler). Seules les lignes changées sont réécrites, dans la police d'origine ou la même police installée sur l'ordinateur ; sinon une police proche, et vous êtes prévenu.";
+                            text: "Pour modifier le texte, cliquez un paragraphe et corrigez-le sur la page, puis cliquez à côté (Échap pour annuler). Seules les lignes changées sont réécrites, dans la police d'origine ou la même police installée sur l'ordinateur ; sinon une police proche, et vous êtes prévenu.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
                         }
                         Text {
-                            text: "Ajouter du texte : cliquez ou tracez une bulle et écrivez dedans ; cliquez à côté pour valider (Échap pour annuler). Ensuite, glissez-la pour la déplacer et double-cliquez pour la modifier. Taille et couleur s'appliquent au texte sélectionné et aux suivants.";
+                            text: "Pour ajouter du texte, cliquez ou tracez une bulle et écrivez dedans ; cliquez à côté pour valider (Échap pour annuler). Ensuite, glissez-la pour la déplacer et double-cliquez pour la modifier. Taille et couleur s'appliquent au texte sélectionné et aux suivants.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
                         }
                         Text {
-                            text: "Caviardage : les zones marquées restent réversibles ; « Appliquer » supprime vraiment ce qu'elles couvrent.";
+                            text: "Caviardage. Les zones marquées restent réversibles ; « Appliquer » supprime vraiment ce qu'elles couvrent.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
@@ -933,13 +933,13 @@ export component AppWindow inherits Window {
                             }
                         }
                         Text {
-                            text: "Remplir : cliquez dans un champ (surligné en bleu) et écrivez directement ; Entrée valide. Un clic sur une case la coche ou la décoche.";
+                            text: "Pour remplir, cliquez dans un champ (surligné en bleu) et écrivez directement ; Entrée valide. Un clic sur une case la coche ou la décoche.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
                         }
                         Text {
-                            text: "Créer : choisissez un type de champ, puis tracez son cadre sur la page (ou cliquez). Un clic sur un champ existant propose de le supprimer.";
+                            text: "Pour créer un champ, choisissez son type, puis tracez son cadre sur la page (ou cliquez). Un clic sur un champ existant propose de le supprimer.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
@@ -966,7 +966,7 @@ export component AppWindow inherits Window {
                         ToolRow { icon: Icons.image-plus; text: "Depuis des images…"; clicked => { root.action("from-images"); } }
                         ToolRow { icon: Icons.file-input; text: "Depuis des documents Office…"; clicked => { root.action("from-office"); } }
                         Text {
-                            text: "Word : paragraphes et images sont reconstruits ; la mise en page peut différer pour les documents complexes. Office : LibreOffice (gratuit) doit être installé.";
+                            text: "Vers Word, paragraphes et images sont reconstruits ; la mise en page peut différer pour les documents complexes. Depuis Office, LibreOffice (gratuit) doit être installé.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
@@ -1005,7 +1005,7 @@ export component AppWindow inherits Window {
                         }
                         ToolRow { icon: Icons.badge; text: "Vérifier les signatures"; enabled: root.tabs.length > 0; clicked => { root.show-signatures(); } }
                         Text {
-                            text: "Signature numérique : certificat .pfx / .p12, au format PAdES reconnu par Acrobat, horodatage possible. Elle s'ajoute au fichier sans toucher aux signatures précédentes. Un document signé reste modifiable (commentaires, formulaire) : les signatures restent valides et indiquent que le document a été complété.";
+                            text: "Signature numérique. Certificat .pfx / .p12, au format PAdES reconnu par Acrobat, horodatage possible. Elle s'ajoute au fichier sans toucher aux signatures précédentes. Un document signé reste modifiable (commentaires, formulaire). Les signatures restent valides et indiquent que le document a été complété.";
                             color: Theme.text2;
                             wrap: word-wrap;
                             font-size: 12px;
@@ -1416,7 +1416,7 @@ export component AppWindow inherits Window {
                                         spacing: 10px;
                                         alignment: start;
                                         Text {
-                                            text: "L'assistant résume le document et répond à vos questions. Il fonctionne hors ligne, sur cet ordinateur : le document n'est envoyé nulle part.\n\nIl faut d'abord télécharger son modèle (2,5 Go, une seule fois). Prévoir 8 Go de mémoire vive.";
+                                            text: "L'assistant résume le document et répond à vos questions. Il fonctionne hors ligne, sur cet ordinateur. Le document n'est envoyé nulle part.\n\nIl faut d'abord télécharger son modèle (2,5 Go, une seule fois). Prévoir 8 Go de mémoire vive.";
                                             color: Theme.text2;
                                             wrap: word-wrap;
                                         }
@@ -1425,7 +1425,7 @@ export component AppWindow inherits Window {
                                     }
                                     if root.ai-installed && root.chat.length == 0: Text {
                                         vertical-stretch: 1;
-                                        text: "Résumez le document ou posez une question : la réponse s'appuie uniquement sur son contenu, pages à l'appui.";
+                                        text: "Résumez le document ou posez une question. La réponse s'appuie uniquement sur son contenu, pages à l'appui.";
                                         color: Theme.text2;
                                         wrap: word-wrap;
                                     }
@@ -1480,7 +1480,7 @@ export component AppWindow inherits Window {
                                 }
                                 if root.rail-tab == 4 && root.diffs.length == 0: Text {
                                     horizontal-stretch: 1;
-                                    text: "Aucune comparaison : « Comparer deux PDF » dans les outils.";
+                                    text: "Aucune comparaison. Lancez « Comparer deux PDF » depuis les outils.";
                                     color: Theme.text2;
                                     wrap: word-wrap;
                                     vertical-alignment: top;
@@ -1603,7 +1603,7 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Text { text: "Autre couleur"; font-size: 16px; font-weight: 600; color: Theme.text; }
-                Text { text: "Code de la couleur, par exemple #2E7D32 (vert foncé) :"; color: Theme.text2; wrap: word-wrap; }
+                Text { text: "Code de la couleur, par exemple #2E7D32 (vert foncé)"; color: Theme.text2; wrap: word-wrap; }
                 hex := LineEdit { placeholder-text: "#RRGGBB"; edited => { root.pages-message = ""; } accepted(t) => { root.color-go(t); } }
                 if root.pages-message != "": Text { text: root.pages-message; color: Theme.accent; wrap: word-wrap; }
                 HorizontalLayout {
@@ -1680,9 +1680,9 @@ export component AppWindow inherits Window {
                     { label: "Plein écran  (F11)", action: "fullscreen" },
                     { label: "Présentation  (F5)", action: "present" },
                     { label: "Pivoter l'affichage (sans modifier le fichier)", action: "rotate-view" },
-                    { label: "Thème : système", action: "theme-system" },
-                    { label: "Thème : clair", action: "theme-light" },
-                    { label: "Thème : sombre", action: "theme-dark" },
+                    { label: "Thème du système", action: "theme-system" },
+                    { label: "Thème clair", action: "theme-light" },
+                    { label: "Thème sombre", action: "theme-dark" },
                     { label: "Rechercher des mises à jour…", action: "check-updates" },
                     { label: "Outils externes détectés…", action: "external-tools" },
                     { label: "Ouvrir le dossier des journaux", action: "log-dir" },
@@ -1738,7 +1738,7 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 8px;
                 Text { text: "PDFManager " + root.version; font-size: 16px; font-weight: 600; color: Theme.text; }
-                Text { text: "Logiciel libre, licence AGPL-3.0 : github.com/alexandreromanini/PDFManager-rs. MuPDF, interface Slint, icônes Lucide (ISC)."; color: Theme.text2; wrap: word-wrap; }
+                Text { text: "Logiciel libre sous licence AGPL-3.0 (github.com/alexandreromanini/PDFManager-rs). MuPDF, interface Slint, icônes Lucide (ISC)."; color: Theme.text2; wrap: word-wrap; }
             }
         }
     }
@@ -1791,7 +1791,7 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Text { text: "Fusionner des PDF"; font-size: 16px; font-weight: 600; color: Theme.text; }
-                Text { text: "Ordre de fusion : sélectionnez un fichier pour le déplacer ou le retirer."; color: Theme.text2; wrap: word-wrap; }
+                Text { text: "Ordre de fusion. Sélectionnez un fichier pour le déplacer ou le retirer."; color: Theme.text2; wrap: word-wrap; }
                 Rectangle {
                     height: 200px;
                     border-width: 1px;
@@ -1910,7 +1910,7 @@ export component AppWindow inherits Window {
                 spacing: 10px;
                 Text { text: "En-tête, pied de page et numérotation"; font-size: 16px; font-weight: 600; color: Theme.text; }
                 Text {
-                    text: "Champs utilisables : {n} numéro de page, {total} nombre de pages, {date}, {fichier} (nom du document).";
+                    text: "Champs utilisables {n} (numéro de page), {total} (nombre de pages), {date} et {fichier} (nom du document).";
                     color: Theme.text2;
                     wrap: word-wrap;
                 }
@@ -2104,7 +2104,7 @@ export component AppWindow inherits Window {
                         p-owner2 := LineEdit { input-type: password; }
                     }
                 }
-                Text { text: "Autoriser, sans le mot de passe des permissions :"; color: Theme.text; }
+                Text { text: "Autoriser sans le mot de passe des permissions"; color: Theme.text; }
                 p-print := CheckBox { text: "Imprimer"; checked: true; }
                 p-copy := CheckBox { text: "Copier le texte et les images"; checked: true; }
                 p-annotate := CheckBox { text: "Commenter et remplir les formulaires"; checked: true; }
@@ -2247,27 +2247,27 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Text { text: "Reconnaître le texte (OCR)"; font-size: 16px; font-weight: 600; color: Theme.text; }
-                Text { text: "Ajoute aux pages scannées un texte invisible, aligné sur l'image : recherche, sélection et copie deviennent possibles. L'aspect des pages ne change pas."; color: Theme.text2; wrap: word-wrap; }
-                if root.ocr-signed: Text { text: "Ce document est signé : la signature restera valide, mais le texte ajouté sera signalé comme une modification postérieure."; color: Theme.text2; wrap: word-wrap; }
+                Text { text: "Ajoute aux pages scannées un texte invisible, aligné sur l'image. Recherche, sélection et copie deviennent possibles. L'aspect des pages ne change pas."; color: Theme.text2; wrap: word-wrap; }
+                if root.ocr-signed: Text { text: "Ce document est signé. La signature restera valide, mais le texte ajouté sera signalé comme une modification postérieure."; color: Theme.text2; wrap: word-wrap; }
                 GridLayout {
                     spacing: 8px;
                     Row {
-                        Text { text: "Langue du document :"; color: Theme.text; vertical-alignment: center; }
+                        Text { text: "Langue du document"; color: Theme.text; vertical-alignment: center; }
                         o-lang := ComboBox { model: ["Français et anglais", "Français", "Anglais"]; current-index: 0; }
                     }
                     Row {
-                        Text { text: "Pages :"; color: Theme.text; vertical-alignment: center; }
+                        Text { text: "Pages"; color: Theme.text; vertical-alignment: center; }
                         o-pages := LineEdit { placeholder-text: "toutes"; edited => { root.pages-message = ""; } accepted => { root.ocr-go(o-lang.current-index, o-pages.text, o-all.checked, o-dpi.value); } }
                     }
                     Row {
                         Rectangle { }
-                        Text { text: root.pages-message != "" ? root.pages-message : "Exemples : 1-3, 5, 8-  (vide = toutes les pages)"; color: root.pages-message != "" ? Theme.accent : Theme.text2; font-size: 12px; wrap: word-wrap; }
+                        Text { text: root.pages-message != "" ? root.pages-message : "Par exemple 1-3, 5, 8-  (vide = toutes les pages)"; color: root.pages-message != "" ? Theme.accent : Theme.text2; font-size: 12px; wrap: word-wrap; }
                     }
                     Row {
                         o-all := CheckBox { colspan: 2; text: "Aussi les pages qui contiennent déjà du texte (le texte existant serait doublé)"; }
                     }
                     Row {
-                        Text { text: "Résolution d'analyse :"; color: Theme.text; vertical-alignment: center; }
+                        Text { text: "Résolution d'analyse"; color: Theme.text; vertical-alignment: center; }
                         HorizontalLayout {
                             spacing: 8px;
                             o-dpi := SpinBox { minimum: 150; maximum: 600; step-size: 50; value: 300; }
@@ -2301,19 +2301,19 @@ export component AppWindow inherits Window {
                 padding: 20px;
                 spacing: 10px;
                 Text { text: "Traduire le document"; font-size: 16px; font-weight: 600; color: Theme.text; }
-                Text { text: "Crée une copie traduite, avec la même mise en page : chaque paragraphe est remplacé à sa place, images et tableaux restent. Le texte est envoyé à DeepL pour être traduit."; color: Theme.text2; wrap: word-wrap; }
+                Text { text: "Crée une copie traduite, avec la même mise en page. Chaque paragraphe est remplacé à sa place, images et tableaux restent. Le texte est envoyé à DeepL pour être traduit."; color: Theme.text2; wrap: word-wrap; }
                 GridLayout {
                     spacing: 8px;
                     Row {
-                        Text { text: "Traduire en :"; color: Theme.text; vertical-alignment: center; }
+                        Text { text: "Traduire en"; color: Theme.text; vertical-alignment: center; }
                         t-lang := ComboBox { model: root.translate-languages; current-index <=> root.translate-lang; }
                     }
                     Row {
-                        Text { text: "Pages :"; color: Theme.text; vertical-alignment: center; }
+                        Text { text: "Pages"; color: Theme.text; vertical-alignment: center; }
                         t-pages := LineEdit { placeholder-text: "toutes"; edited => { root.pages-message = ""; } }
                     }
                     Row {
-                        Text { text: "Clé DeepL :"; color: Theme.text; vertical-alignment: center; }
+                        Text { text: "Clé DeepL"; color: Theme.text; vertical-alignment: center; }
                         t-key := LineEdit { input-type: password; text <=> root.deepl-key; placeholder-text: "xxxxxxxx-xxxx-…:fx"; edited => { root.pages-message = ""; } }
                     }
                     Row {

@@ -64,7 +64,7 @@ pub fn images_to_pdf(images: &[Vec<u8>]) -> Result<Vec<u8>, String> {
     let (a4w, a4h) = crate::edit::A4;
     let mut doc = PdfDocument::new();
     for data in images {
-        let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible : {e}"))?;
+        let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible ({e})"))?;
         let (w, h) = (img.width() as f32, img.height() as f32);
         let (pw, ph) = if h >= w { (a4w, a4h) } else { (a4h, a4w) };
         let k = (pw / w).min(ph / h);
@@ -225,7 +225,7 @@ fn run(cmd: &Path, args: &[String], timeout: Duration) -> Result<String, String>
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
-    let mut child = c.spawn().map_err(|e| format!("Impossible de lancer {name} : {e}"))?;
+    let mut child = c.spawn().map_err(|e| format!("Impossible de lancer {name} ({e})"))?;
     let start = Instant::now();
     let status = loop {
         if let Some(s) = child.try_wait().map_err(err)? {
@@ -242,7 +242,7 @@ fn run(cmd: &Path, args: &[String], timeout: Duration) -> Result<String, String>
     let _ = std::fs::remove_file(&log);
     if !status.success() {
         let tail: String = output.trim().chars().rev().take(800).collect::<Vec<_>>().into_iter().rev().collect();
-        return Err(format!("{name} a échoué ({status}) :\n{tail}"));
+        return Err(format!("{name} a échoué ({status})\n{tail}"));
     }
     Ok(output)
 }
@@ -272,7 +272,7 @@ pub fn office_to_pdf(source: &Path, soffice: &Path) -> Result<Vec<u8>, String> {
     let work = Work::new()?;
     let ext = source.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let src = work.0.join(format!("document.{ext}"));
-    std::fs::copy(source, &src).map_err(|e| format!("Lecture impossible de « {} » : {e}", source.display()))?;
+    std::fs::copy(source, &src).map_err(|e| format!("Lecture impossible de « {} » ({e})", source.display()))?;
     let profile = format!("-env:UserInstallation=file:///{}",
                           work.0.join("profil").to_string_lossy().replace('\\', "/").trim_start_matches('/'));
     run(soffice, &[profile, "--headless".into(), "--norestore".into(), "--convert-to".into(), "pdf".into(),
@@ -331,7 +331,7 @@ pub fn to_pdfa(data: &[u8], gs: &Path) -> Result<(Vec<u8>, Vec<String>), String>
 
 /// Écrit `data` dans `target` (atomique) ; message d'erreur lisible.
 pub fn save(target: &Path, data: &[u8]) -> Result<(), String> {
-    write_atomic(target, data).map_err(|e| format!("Impossible d'enregistrer « {} » : {e}.", target.display()))
+    write_atomic(target, data).map_err(|e| format!("Impossible d'enregistrer « {} » ({e}).", target.display()))
 }
 
 #[cfg(test)]

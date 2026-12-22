@@ -62,7 +62,7 @@ pub(super) enum NoteTarget {
 pub(super) fn parse_hex(hex: &str) -> Result<u32, String> {
     let h = hex.trim().trim_start_matches('#');
     (h.len() == 6).then(|| u32::from_str_radix(h, 16).ok()).flatten()
-        .ok_or_else(|| format!("« {} » n'est pas un code de couleur (exemple : #2E7D32).", hex.trim()))
+        .ok_or_else(|| format!("« {} » n'est pas un code de couleur (par exemple #2E7D32).", hex.trim()))
 }
 
 impl App {
@@ -124,8 +124,8 @@ impl App {
             "image" => "Tracez le cadre de l'image (ou cliquez).",
             "edit-text" => "Cliquez un paragraphe pour le corriger sur place ; cliquez à côté pour valider (Échap pour annuler).",
             "redact" => "Tracez les zones à caviarder ; rien n'est retiré avant « Appliquer les caviardages ».",
-            "hand" => "Glissez la page pour la faire défiler (V ou Échap : retour à la sélection).",
-            "images" => "Cliquez une image : glissez-la pour la déplacer, tirez sa poignée (coin bas droit) pour l'agrandir, Suppr pour la retirer.",
+            "hand" => "Glissez la page pour la faire défiler (V ou Échap pour revenir à la sélection).",
+            "images" => "Cliquez une image. Glissez-la pour la déplacer, tirez sa poignée (coin bas droit) pour l'agrandir, Suppr pour la retirer.",
             "link" => "Tracez la zone du lien. Un simple clic sur un lien existant propose de le supprimer.",
             "digital-sign" => "Tracez le cadre de la signature (ou cliquez), ou cliquez un champ de signature vide.",
             t if t.starts_with("field-") => "Tracez le cadre du champ (ou cliquez). Cliquer un champ existant propose de le supprimer.",
@@ -403,7 +403,7 @@ impl App {
                             });
                         } else {
                             self.pending_note = Some(NoteTarget::Link(page, r));
-                            self.show_note("Lien : adresse web, adresse e-mail ou numéro de page", "");
+                            self.show_note("Lien vers une adresse web, une adresse e-mail ou un numéro de page", "");
                         }
                     }
                     "digital-sign" => {
@@ -747,7 +747,7 @@ impl App {
                 self.pending_image = Some(data);
                 self.set_tool("image");
             }
-            Err(e) => self.error(&format!("Impossible de lire « {} » : {}.", super::file_name(&path), super::reason(&e))),
+            Err(e) => self.error(&format!("Impossible de lire « {} » ({}).", super::file_name(&path), super::reason(&e))),
         }
     }
 

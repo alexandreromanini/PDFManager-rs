@@ -23,7 +23,7 @@ pub fn parse_ranges(spec: &str, count: usize) -> Result<Vec<Vec<usize>>, String>
     }
     let mut groups = vec![];
     for part in spec.split([',', ';']).map(str::trim).filter(|p| !p.is_empty()) {
-        let invalid = || format!("Plage invalide : « {part} » (exemple : 1-3, 5, 8-)");
+        let invalid = || format!("Plage invalide « {part} » (par exemple 1-3, 5, 8-)");
         let (a, b) = match part.split_once('-') {
             Some((a, b)) => (a.trim(), Some(b.trim())),
             None => (part, None),
@@ -115,7 +115,7 @@ pub fn rotate(pdf: &mut Pdf, pages: &[usize], delta: i32) -> Result<(), String> 
 
 pub fn delete(pdf: &mut Pdf, pages: &[usize]) -> Result<(), String> {
     if pages.len() >= pdf.page_count() {
-        return Err("Un PDF doit garder au moins une page : sélectionnez seulement les pages à retirer.".into());
+        return Err("Un PDF doit garder au moins une page. Sélectionnez seulement les pages à retirer.".into());
     }
     let mut sorted = pages.to_vec();
     sorted.sort_unstable();
@@ -162,7 +162,7 @@ pub fn insert_pdf(pdf: &mut Pdf, at: usize, src: &[u8], password: Option<&str>, 
 pub fn insert_images(pdf: &mut Pdf, at: usize, images: &[Vec<u8>]) -> Result<(), String> {
     let mut sized = vec![];
     for data in images {
-        let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible : {e}"))?;
+        let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible ({e})"))?;
         sized.push((data, img.width() as f32, img.height() as f32));
     }
     pdf.edit("Insérer des images", |doc| {

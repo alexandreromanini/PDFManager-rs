@@ -204,7 +204,7 @@ pub fn add_field(pdf: &mut Pdf, page: usize, rect: Rect, kind: &str, field_name:
         return Err("Une liste déroulante doit proposer au moins un choix.".into());
     }
     if rect.width() < 4.0 || rect.height() < 4.0 {
-        return Err("Champ trop petit : tracez son cadre sur la page.".into());
+        return Err("Champ trop petit. Tracez son cadre sur la page.".into());
     }
     let label = NEW.iter().find(|n| n.0 == kind).ok_or("Type de champ inconnu.")?.2;
     let mut xref = 0;
@@ -286,7 +286,7 @@ pub fn delete_field(pdf: &mut Pdf, page: usize, xref: i32) -> Result<(), String>
         let mut p = doc.load_pdf_page(page as i32).map_err(err)?;
         let w = find(&p, xref)?;
         if kind_of(&w) == "signature" && w.is_signed().unwrap_or(false) {
-            return Err("Une signature apposée ne se supprime pas : elle atteste le contenu du document.".into());
+            return Err("Une signature apposée ne se supprime pas. Elle atteste le contenu du document.".into());
         }
         p.delete_widget(w).map_err(err)?;
         // Aussi retiré de la liste des champs : sinon il resterait « fantôme » ailleurs.

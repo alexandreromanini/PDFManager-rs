@@ -113,7 +113,7 @@ impl App {
                 self.sig_raw = Some(raw);
                 self.sig_whiten(self.ui().get_sig_whiten());
             }
-            Err(e) => self.error(&format!("Lecture impossible : {e}")),
+            Err(e) => self.error(&format!("Lecture impossible ({e})")),
         }
     }
 
@@ -148,10 +148,10 @@ impl App {
             Ok(png) => {
                 let name = format!("signature-{}.png", chrono::Local::now().format("%Y%m%d-%H%M%S"));
                 if let Err(e) = crate::settings::write_atomic(&folder("signatures").join(name), &png) {
-                    return self.error(&format!("Enregistrement impossible : {e}"));
+                    return self.error(&format!("Enregistrement impossible ({e})"));
                 }
                 self.sync_signatures();
-                self.toast("Signature enregistrée : cliquez-la dans le panneau, puis sur la page pour la placer.");
+                self.toast("Signature enregistrée. Cliquez-la dans le panneau, puis sur la page pour la placer.");
             }
             Err(e) => self.error(&e),
         }
@@ -234,11 +234,11 @@ impl App {
                 from_engine(move |app| match result {
                     Ok(()) => {
                         crate::log(&format!("Signé : {}", out.display()));
-                        app.toast(&format!("Document signé : {}", out.display()));
+                        app.toast(&format!("Document signé, enregistré dans {}", out.display()));
                         app.show_signatures_after_open = Some(out.clone());
                         app.open_path(out);
                     }
-                    Err(e) => app.error(&format!("Signature impossible : {e}")),
+                    Err(e) => app.error(&format!("Signature impossible ({e})")),
                 });
             });
         });
@@ -282,7 +282,7 @@ impl App {
                             ui.set_sigs(ModelRc::new(VecModel::from(rows)));
                             app.statuses = list;
                         }
-                        Err(e) => ui.set_sig_status(format!("Vérification impossible : {e}").into()),
+                        Err(e) => ui.set_sig_status(format!("Vérification impossible ({e})").into()),
                     }
                 });
             });
@@ -300,7 +300,7 @@ impl App {
         use sha2::Digest;
         let name: String = sha2::Sha256::digest(&st.certificate).iter().take(8).map(|b| format!("{b:02x}")).collect();
         if let Err(e) = crate::settings::write_atomic(&folder("certificats").join(format!("{name}.cer")), &st.certificate) {
-            return self.error(&format!("Enregistrement impossible : {e}"));
+            return self.error(&format!("Enregistrement impossible ({e})"));
         }
         self.verify_signatures();
     }
@@ -355,7 +355,7 @@ impl App {
                     app.ui().set_rail_tab(4);
                     app.toast(&match n {
                         0 => "Aucune différence de texte.".to_string(),
-                        n => format!("{n} différence{} : surlignées dans les deux documents.", if n > 1 { "s" } else { "" }),
+                        n => format!("{n} différence{}, surlignées dans les deux documents.", if n > 1 { "s" } else { "" }),
                     });
                     app.open_path(b_path);
                 }

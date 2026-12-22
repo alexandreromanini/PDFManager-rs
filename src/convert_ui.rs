@@ -37,7 +37,7 @@ impl App {
     /// Fichier produit : l'ouvrir ? Un PDF s'ouvre ici, en onglet (comme la version Python),
     /// les autres dans leur programme.
     fn offer_open(&mut self, path: PathBuf, what: &str) {
-        if super::edit_ui::ask(what, &format!("{what} : {}\n\nOuvrir le fichier ?", path.display())) {
+        if super::edit_ui::ask(what, &format!("{what}\n{}\n\nOuvrir le fichier ?", path.display())) {
             if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) {
                 self.open_path(path);
             } else {
@@ -57,7 +57,7 @@ impl App {
             let result = docs.get(&id).ok_or("document fermé".to_string()).and_then(|pdf| convert::to_docx(pdf, &target));
             from_engine(move |app| match result {
                 Ok(()) => app.offer_open(target, "Document Word créé"),
-                Err(e) => app.error(&format!("Conversion en Word impossible : {e}")),
+                Err(e) => app.error(&format!("Conversion en Word impossible ({e})")),
             });
         });
     }
@@ -95,7 +95,7 @@ impl App {
             let Some(pdf) = docs.get(&id) else { return };
             let n = pages.len();
             let result = pages.iter().zip(&targets).enumerate().try_for_each(|(k, (&i, t))| {
-                from_engine(move |app| app.toast(&format!("Export des images : {} sur {n}…", k + 1)));
+                from_engine(move |app| app.toast(&format!("Export des images, {} sur {n}…", k + 1)));
                 let data = convert::encode(&pdf.render(i, zoom, 0)?, jpeg)?;
                 convert::save(t, &data)
             });
@@ -121,7 +121,7 @@ impl App {
         for f in &files {
             match std::fs::read(f) {
                 Ok(d) => images.push(d),
-                Err(e) => return self.error(&format!("Impossible de lire « {} » : {e}.", file_name(f))),
+                Err(e) => return self.error(&format!("Impossible de lire « {} » ({e}).", file_name(f))),
             }
         }
         let first = files[0].with_extension("pdf");
@@ -156,7 +156,7 @@ impl App {
                 let name = file_name(src);
                 from_engine(move |app| match result {
                     Ok(()) => app.open_path(target),
-                    Err(e) => app.error(&format!("« {name} » : {e}")),
+                    Err(e) => app.error(&format!("« {name} » ({e})")),
                 });
             }
         });
@@ -181,7 +181,7 @@ impl App {
                     app.offer_open(target, &format!("Copie réduite ({} → {}, {gain} % de moins)", mb(before), mb(after)))
                 }
                 Ok(None) => crate::dialogs::info("Réduire la taille",
-                    &format!("Aucun gain possible à ce niveau ({}) : rien n'a été écrit.", mb(before))),
+                    &format!("Aucun gain possible à ce niveau ({}). Rien n'a été écrit.", mb(before))),
                 Err(e) => app.error(&e),
             });
         });
@@ -228,7 +228,7 @@ impl App {
                         return Ok(texts.iter().map(|t| t.to_uppercase()).collect()); // tests hors ligne
                     }
                     deepl::translate(&key, texts, code, &cancel, |done, total| {
-                        from_engine(move |app| app.toast(&format!("Traduction : {done} passages sur {total}… (Échap pour arrêter)")));
+                        from_engine(move |app| app.toast(&format!("Traduction, {done} passages sur {total}… (Échap pour arrêter)")));
                     })
                 }));
                 let result = result.and_then(|(d, report)| {
@@ -282,7 +282,7 @@ impl App {
                 let result = data.and_then(|d| convert::to_pdfa(&d, &gs)).and_then(|(d, notes)| convert::save(&target, &d).map(|_| notes));
                 from_engine(move |app| match result {
                     Ok(notes) => {
-                        let extra = if notes.is_empty() { String::new() } else { format!("\n\nRemarques de Ghostscript :\n{}", notes.join("\n")) };
+                        let extra = if notes.is_empty() { String::new() } else { format!("\n\nRemarques de Ghostscript\n{}", notes.join("\n")) };
                         app.offer_open(target, &format!("PDF/A-2b créé par Ghostscript{extra}"));
                     }
                     Err(e) => app.error(&e),
@@ -364,7 +364,7 @@ impl App {
                         Ok(words) => {
                             results.push((page, words));
                             let k = results.len();
-                            from_engine(move |app| app.toast(&format!("Reconnaissance du texte : {k} page{} sur {n}… (Échap pour arrêter)",
+                            from_engine(move |app| app.toast(&format!("Reconnaissance du texte, {k} page{} sur {n}… (Échap pour arrêter)",
                                                                       if k > 1 { "s" } else { "" })));
                         }
                         Err(e) => {
@@ -384,7 +384,7 @@ impl App {
                 if let Some(e) = failure {
                     return from_engine(move |app| {
                         app.job_cancel = None;
-                        app.error(&format!("Reconnaissance impossible : {e}"));
+                        app.error(&format!("Reconnaissance impossible ({e})"));
                     });
                 }
                 results.sort_by_key(|r| r.0);
@@ -397,7 +397,7 @@ impl App {
                     let keep = app.tabs.iter().find(|t| t.id == id).map(|t| t.selected.clone()).unwrap_or_default();
                     app.edit_doc(id, move |pdf| {
                         let done = ocr::add_text_layers(pdf, &results)?;
-                        let mut m = format!("Texte reconnu sur {done} page{} : recherche, sélection et copie possibles (Ctrl+Z pour annuler).",
+                        let mut m = format!("Texte reconnu sur {done} page{}. Recherche, sélection et copie possibles (Ctrl+Z pour annuler).",
                                             if done > 1 { "s" } else { "" });
                         if stopped {
                             m = format!("Arrêté. {m}");
@@ -446,7 +446,7 @@ impl App {
         self.ui().set_ai_progress("Téléchargement…".into());
         std::thread::spawn(|| {
             let result = assistant::download_model(|done, total| {
-                from_engine(move |app| app.ui().set_ai_progress(format!("Téléchargement : {done} / {total} Mo").into()));
+                from_engine(move |app| app.ui().set_ai_progress(format!("Téléchargé {done} Mo sur {total}").into()));
             });
             from_engine(move |app| {
                 app.ui().set_ai_progress("".into());
@@ -502,7 +502,7 @@ impl App {
                         }
                         app.ai_text(id, if answer.is_empty() { "(pas de réponse)".into() } else { answer }, true);
                     }
-                    Err(e) => app.ai_text(id, format!("Erreur : {e}"), true),
+                    Err(e) => app.ai_text(id, format!("Erreur ({e})"), true),
                 }
             })),
         });

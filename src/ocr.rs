@@ -137,7 +137,7 @@ impl Worker {
     pub fn recognize(&mut self, gray: &[u8], w: u32, h: u32) -> Result<Vec<(Rect, String)>, String> {
         use std::io::{BufRead, Write};
         writeln!(self.input, "{w} {h}").and_then(|_| self.input.write_all(gray)).and_then(|_| self.input.flush())
-            .map_err(|e| format!("processus de reconnaissance : {e}"))?;
+            .map_err(|e| format!("processus de reconnaissance ({e})"))?;
         let mut words = vec![];
         let mut line = String::new();
         loop {

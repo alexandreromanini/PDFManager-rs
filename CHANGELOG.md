@@ -3,6 +3,12 @@
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [SemVer](https://semver.org/lang/fr/).
 Le détail de chaque fonction est dans [docs/FEATURES.md](docs/FEATURES.md).
 
+## [0.10.1] - 2026-12-22
+
+### Modifié
+- Textes de l'application plus naturels, sans deux-points, points milieux ni tirets
+  longs. Les heures s'écrivent « 17 h 59 ».
+
 ## [0.10.0] - 2026-12-06
 
 ### Modifié

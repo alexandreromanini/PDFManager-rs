@@ -298,7 +298,7 @@ impl Model {
         // Gardés pour toute la vie de l'application (comme la version Python).
         let backend: &'static LlamaBackend = Box::leak(Box::new(backend));
         let model = LlamaModel::load_from_file(backend, &path, &LlamaModelParams::default())
-            .map_err(|e| format!("Modèle illisible : {e}"))?;
+            .map_err(|e| format!("Modèle illisible ({e})"))?;
         let model: &'static LlamaModel = Box::leak(Box::new(model));
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(1, 8) as i32;
         let params = LlamaContextParams::default().with_n_ctx(NonZeroU32::new(CONTEXT)).with_n_batch(512)

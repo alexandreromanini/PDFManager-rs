@@ -83,7 +83,7 @@ def g_ouverture():
     log, code, dt = run([enc], ["password:faux", "password:ouvrir", "etat"])
     check("mot de passe : faux puis bon", any("pages=3" in x for x in etat(log)), log[-400:])
     log, code, dt = run([enc], ["password:a", "password:b", "password:c", "etat"])
-    check("mot de passe : 3 échecs → message", any("trois essais" in x for x in lines(log, "ERREUR")), str(lines(log, "ERREUR")))
+    check("mot de passe : 3 échecs → message", any("Trois mots de passe incorrects" in x for x in lines(log, "ERREUR")), str(lines(log, "ERREUR")))
 
 def g_navigation():
     f = fresh()

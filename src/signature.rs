@@ -169,7 +169,7 @@ pub fn cert_name(cert: &Certificate) -> String {
 }
 
 pub fn load_signer(path: &Path, password: &str) -> Result<Signer, String> {
-    let data = std::fs::read(path).map_err(|e| format!("Certificat illisible : {e}"))?;
+    let data = std::fs::read(path).map_err(|e| format!("Certificat illisible ({e})"))?;
     load_signer_data(&data, password)
 }
 
@@ -360,7 +360,7 @@ fn timestamp(url: &str, imprint: &[u8]) -> Result<Vec<u8>, String> {
         extensions: None,
     };
     let body = req.to_der().map_err(err)?;
-    let fail = |e: String| format!("Horodatage impossible ({url}) : {e}. Le serveur est-il joignable ?");
+    let fail = |e: String| format!("Horodatage impossible ({url}, {e}). Le serveur est-il joignable ?");
     let mut resp = ureq::post(url).header("Content-Type", "application/timestamp-query")
         .config().timeout_global(Some(std::time::Duration::from_secs(20))).build()
         .send(&body[..]).map_err(|e| fail(e.to_string()))?;
@@ -388,12 +388,12 @@ pub struct Look {
 }
 
 pub fn appearance_lines(name: &str, when: chrono::DateTime<chrono::Local>, reason: &str, location: &str) -> Vec<String> {
-    let mut lines = vec!["Signé numériquement par".to_string(), name.to_string(), format!("Date : {}", when.format("%d/%m/%Y %H:%M"))];
+    let mut lines = vec!["Signé numériquement par".to_string(), name.to_string(), format!("Le {}", when.format("%d/%m/%Y à %H h %M"))];
     if !reason.trim().is_empty() {
-        lines.push(format!("Motif : {}", reason.trim()));
+        lines.push(format!("Motif {}", reason.trim()));
     }
     if !location.trim().is_empty() {
-        lines.push(format!("Lieu : {}", location.trim()));
+        lines.push(format!("Lieu {}", location.trim()));
     }
     lines
 }
@@ -505,7 +505,7 @@ fn appearance_stream(doc: &mut mupdf::pdf::PdfDocument, (w, h): (f32, f32), rota
     let mut resources = doc.new_dict().map_err(err)?;
     let (mut tx, ty, mut tw, mut th) = (3.0_f32, 3.0_f32, sw - 6.0, sh - 6.0);
     if let Some(png) = &look.image {
-        let img = mupdf::Image::from_bytes(png).map_err(|e| format!("Image illisible : {e}"))?;
+        let img = mupdf::Image::from_bytes(png).map_err(|e| format!("Image illisible ({e})"))?;
         let (iw, ih) = (img.width() as f32, img.height() as f32);
         let wide = sw >= 1.6 * sh;
         let (bx, by, bw, bh) = if wide { (tx, ty, sw * 0.42 - 6.0, th) } else { (tx, ty + th * 0.45, tw, th * 0.55) };
@@ -602,29 +602,29 @@ impl Status {
     }
 
     pub fn details(&self) -> Vec<String> {
-        let mut out = vec![format!("Signataire : {}", self.signer)];
+        let mut out = vec![format!("Signé par {}", self.signer)];
         if !self.intact {
             out.push(if self.error.is_empty() { "Le contenu signé a été modifié depuis la signature.".into() } else { self.error.clone() });
         }
         if !self.when.is_empty() {
-            out.push(format!("Date : {}{}", self.when,
+            out.push(format!("Date {}{}", self.when,
                              if self.timestamped { " (horodatage certifié)" } else { " (horloge du signataire)" }));
         }
         if !self.reason.is_empty() {
-            out.push(format!("Motif : {}", self.reason));
+            out.push(format!("Motif {}", self.reason));
         }
         if !self.location.is_empty() {
-            out.push(format!("Lieu : {}", self.location));
+            out.push(format!("Lieu {}", self.location));
         }
         if self.intact {
             out.push(if self.modified {
                 "Document : des mises à jour ont été ajoutées depuis (commentaires, formulaire, autres signatures… non \
                  analysées en détail) : contrôlez la version signée.".into()
             } else {
-                "Document : aucune modification depuis la signature.".into()
+                "Aucune modification du document depuis la signature.".into()
             });
-            out.push(if self.trusted { "Certificat : émis par une autorité de confiance.".into() }
-                     else { "Certificat : non approuvé (auto-signé ou autorité inconnue).".into() });
+            out.push(if self.trusted { "Certificat émis par une autorité de confiance.".into() }
+                     else { "Certificat non approuvé (auto-signé ou autorité inconnue).".into() });
         }
         out.push("Révocation non vérifiée (aucune requête réseau).".into());
         out
@@ -718,8 +718,8 @@ fn check(data: &[u8], ranges: &[usize], contents: &[u8], roots: &[Certificate], 
     // Après la partie signée : seulement des blancs, sinon des mises à jour ont suivi.
     st.modified = data[b + lb..].iter().any(|c| !c.is_ascii_whitespace());
     let mut reader = der::SliceReader::new(contents).map_err(err)?;
-    let ci = ContentInfo::decode(&mut reader).map_err(|e| format!("Signature illisible (CMS) : {e}"))?;
-    let sd: SignedData = ci.content.decode_as().map_err(|e| format!("Signature illisible (SignedData) : {e}"))?;
+    let ci = ContentInfo::decode(&mut reader).map_err(|e| format!("Signature illisible (CMS, {e})"))?;
+    let sd: SignedData = ci.content.decode_as().map_err(|e| format!("Signature illisible (SignedData, {e})"))?;
     let certs = certificates(&sd);
     let info = sd.signer_infos.0.iter().next().ok_or("Signature sans signataire.")?;
     let cert = signer_cert(info, &certs).ok_or("Certificat du signataire absent de la signature.")?;
@@ -746,7 +746,7 @@ fn check(data: &[u8], ranges: &[usize], contents: &[u8], roots: &[Certificate], 
 }
 
 fn local(t: std::time::SystemTime) -> String {
-    chrono::DateTime::<chrono::Local>::from(t).format("%d/%m/%Y %H:%M:%S").to_string()
+    chrono::DateTime::<chrono::Local>::from(t).format("%d/%m/%Y à %H h %M").to_string()
 }
 
 /// Heure d'un jeton d'horodatage s'il couvre bien `signature` et que sa signature est valide.
@@ -881,7 +881,7 @@ pub fn text_png(text: &str) -> Result<Vec<u8>, String> {
 /// couleur, avec des bords adoucis. Réduite à 1000 px de large au plus.
 /// `threshold` : `None` garde le fond tel quel (image seulement recadrée et réduite).
 pub fn transparent_white(data: &[u8], threshold: Option<u8>) -> Result<Vec<u8>, String> {
-    let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible : {e}"))?;
+    let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible ({e})"))?;
     let mut pix = img.to_pixmap().map_err(err)?;
     while pix.width() > 1000 {
         pix.shrink(1).map_err(err)?; // divise par 2
@@ -889,7 +889,7 @@ pub fn transparent_white(data: &[u8], threshold: Option<u8>) -> Result<Vec<u8>, 
     let (w, h, n, stride) = (pix.width() as usize, pix.height() as usize, pix.n() as usize, pix.stride() as usize);
     let color = n - pix.alpha() as usize;
     if color != 1 && color != 3 {
-        return Err("Image en couleurs CMJN : enregistrez-la en RVB (PNG ou JPEG).".into());
+        return Err("Image en couleurs CMJN. Enregistrez-la en RVB (PNG ou JPEG).".into());
     }
     let mut rgba = Vec::with_capacity(w * h * 4);
     for row in pix.samples().chunks(stride).take(h) {

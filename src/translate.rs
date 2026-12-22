@@ -200,7 +200,7 @@ pub fn translate_pdf(data: &[u8], pages: &[usize],
                      translator: impl FnOnce(&[String]) -> Result<Vec<String>, String>) -> Result<(Vec<u8>, Report), String> {
     let mut pdf = Pdf::open(data).map_err(|e| format!("{e:?}"))?;
     if textedit::pending_redactions(&pdf) > 0 {
-        return Err("Des zones sont marquées pour caviardage : appliquez-les ou supprimez-les d'abord.".into());
+        return Err("Des zones sont marquées pour caviardage. Appliquez-les ou supprimez-les d'abord.".into());
     }
     let pages: Vec<usize> = if pages.is_empty() { (0..pdf.page_count()).collect() } else { pages.to_vec() };
     let mut report = Report::default();
@@ -320,7 +320,7 @@ pub fn translate_pdf(data: &[u8], pages: &[usize],
                     report.overflow += 1;
                 }
                 if !done {
-                    return Err(format!("Le texte traduit ne tient pas sur la page {} : « {} ».", page + 1, passage.text));
+                    return Err(format!("Le texte traduit ne tient pas sur la page {} (« {} »).", page + 1, passage.text));
                 }
                 report.translated += 1;
             }

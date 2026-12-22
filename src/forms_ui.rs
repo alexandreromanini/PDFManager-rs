@@ -79,7 +79,7 @@ impl App {
                 let ui = self.ui();
                 let choices: Vec<SharedString> = f.choices.iter().map(|c| c.as_str().into()).collect();
                 ui.set_choices(ModelRc::new(VecModel::from(choices)));
-                ui.set_choice_title(format!("{} : choisissez une valeur", f.name).into());
+                ui.set_choice_title(format!("{}, choisissez une valeur", f.name).into());
                 self.pending_choice = Some(f);
                 ui.invoke_show_choices();
             }
@@ -172,7 +172,7 @@ impl App {
             Ok(allow) => allow,
             Err(e) => return self.error(&e),
         };
-        self.edit("Protection prête : elle s'appliquera au fichier à l'enregistrement (Ctrl+S).",
+        self.edit("Protection prête. Elle s'appliquera au fichier à l'enregistrement (Ctrl+S).",
                   move |pdf| security::protect(pdf, &open, &owner, &allow).map(|_| None));
     }
 
@@ -189,7 +189,7 @@ impl App {
             };
             from_engine(move |app| match state {
                 Err(e) => app.error(&e),
-                Ok(true) => app.edit("Protection retirée : effective à l'enregistrement (Ctrl+S).",
+                Ok(true) => app.edit("Protection retirée, effective à l'enregistrement (Ctrl+S).",
                                      |pdf| security::unprotect(pdf).map(|_| None)),
                 Ok(false) => {
                     if password.is_some() {
@@ -209,7 +209,7 @@ impl App {
             let values = security::metadata(pdf);
             let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
             let info = format!(
-                "Fichier : {}\nPages : {}\nTaille : {}\nProtection : {}\nSigné : {}\nChamps de formulaire : {}",
+                "Fichier {}\nPages {}\nTaille {}\nProtection {}\nSigné {}\nChamps de formulaire {}",
                 path.display(), pdf.page_count(), size_text(size),
                 if pdf.is_encrypted() { "oui (mot de passe)" } else { "aucune" },
                 if pdf.signed { "oui" } else { "non" }, forms::fields(pdf).len());
@@ -251,14 +251,14 @@ impl App {
             let sizes = pdf.page_sizes().to_vec();
             from_engine(move |app| {
                 if !allowed {
-                    return app.error("Ce document est protégé : son auteur n'en autorise pas l'impression.");
+                    return app.error("Ce document est protégé. Son auteur n'en autorise pas l'impression.");
                 }
                 let Some(job) = print::choose(sizes.len()) else { return };
                 app.toast("Impression…");
                 app.engine.run(move |docs| {
                     let Some(pdf) = docs.get(&id) else { return };
                     let result = print::run(job, &title, &sizes, |i, zoom, rot| pdf.render(i, zoom, rot), |k, n| {
-                        from_engine(move |app| app.toast(&format!("Impression : page {k} sur {n}…")));
+                        from_engine(move |app| app.toast(&format!("Impression de la page {k} sur {n}…")));
                     });
                     from_engine(move |app| match result {
                         Ok(n) => app.toast(&format!("{n} page{} envoyée{} à l'imprimante.",
@@ -296,7 +296,7 @@ impl App {
     fn offer_update(&mut self, r: updates::Release) {
         let current = env!("CARGO_PKG_VERSION");
         if !cfg!(windows) {
-            return self.info("Mise à jour disponible", &format!("La version {} est publiée :\n{}", r.version, updates::RELEASES));
+            return self.info("Mise à jour disponible", &format!("La version {} est publiée.\n{}", r.version, updates::RELEASES));
         }
         let text = format!("La version {} de PDFManager (Rust) est disponible (vous avez la {current}).\n\n\
                             L'application va se fermer, s'installer puis se relancer d'elle-même. Les documents \
@@ -309,7 +309,7 @@ impl App {
             let version = r.version.clone();
             let result = updates::download(&r, |done, total| {
                 let v = version.clone();
-                from_engine(move |app| app.toast(&format!("Téléchargement de la version {v} : {done} / {total} Mo")));
+                from_engine(move |app| app.toast(&format!("Téléchargement de la version {v}, {done} Mo sur {total}")));
             });
             from_engine(move |app| match result {
                 Ok(path) => {
@@ -369,7 +369,7 @@ impl App {
                     ui.set_editor_single(false);
                     app.update_view();
                 }
-                Ok(None) => app.toast("Pas de texte ici : cliquez sur un paragraphe (pour écrire ailleurs, utilisez « Ajouter du texte »)."),
+                Ok(None) => app.toast("Pas de texte ici. Cliquez sur un paragraphe (pour écrire ailleurs, utilisez « Ajouter du texte »)."),
                 Err(e) => app.error(&e),
             });
         });
@@ -411,7 +411,7 @@ impl App {
             let n = docs.get(&id).map_or(0, textedit::pending_redactions);
             from_engine(move |app| {
                 if n == 0 {
-                    return app.toast("Aucune zone marquée : tracez-en avec l'outil « Caviarder » ou « Caviarder un texte… ».");
+                    return app.toast("Aucune zone marquée. Tracez-en avec l'outil « Caviarder » ou « Caviarder un texte… ».");
                 }
                 let text = format!("Supprimer définitivement le contenu de {n} zone{} marquée{} (texte, images, tracés, \
                                     commentaires et champs qui les touchent) ?\n\nCtrl+Z reste possible tant que le document \
@@ -438,7 +438,7 @@ impl App {
         let keep = self.tab().map(|t| t.selected.clone()).unwrap_or_default();
         self.edit_report(move |pdf| {
             let done = textedit::clean(pdf, o)?;
-            Ok((Some(keep), format!("Nettoyé : {} (effectif à l'enregistrement).", done.join(", "))))
+            Ok((Some(keep), format!("Nettoyé ({}), effectif à l'enregistrement.", done.join(", "))))
         });
     }
 }

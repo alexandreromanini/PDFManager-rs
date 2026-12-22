@@ -134,7 +134,7 @@ pub fn install(installer: &Path) -> Result<(), String> {
         .args(["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"])
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("Impossible de lancer l'installeur : {e}"))
+        .map_err(|e| format!("Impossible de lancer l'installeur ({e})"))
 }
 
 #[cfg(test)]

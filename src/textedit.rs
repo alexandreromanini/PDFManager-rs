@@ -122,7 +122,7 @@ pub(crate) fn line_of(chars: &[TextChar], rect: Rect) -> Option<Result<Line, Str
     } else {
         match direction((o2.x - o1.x) / len, (o2.y - o1.y) / len) {
             Some(a) => a,
-            None => return Some(Err("Texte incliné : modification non prise en charge.".into())),
+            None => return Some(Err("Texte incliné. Modification non prise en charge.".into())),
         }
     };
     let font = first.font();
@@ -269,7 +269,7 @@ fn rewrite(pdf: &mut Pdf, block: &TextBlock, lines: &[String], fontname: &str, f
         } else {
             let first = &block.lines[0];
             if first.angle != 0 || rotation != 0 {
-                return Err("Texte tourné : gardez le même nombre de lignes.".into());
+                return Err("Texte tourné. Gardez le même nombre de lignes.".into());
             }
             let leading = block.lines.get(1).map_or(first.size * 1.25, |l| l.origin.1 - first.origin.1).max(first.size);
             let rect = mupdf::Rect::new(block.rect.x0, first.origin.1 - first.size * 0.95,
@@ -374,7 +374,7 @@ pub fn edit_block(pdf: &mut Pdf, block: &TextBlock, new_text: &str) -> Result<Ve
             Ok(overflow) => {
                 if let Some(label) = label.filter(|_| !same_family) {
                     let why = if status == "absente" { "n'est pas intégrée au fichier" } else { "n'est intégrée que partiellement" };
-                    warnings.push(format!("La police d'origine « {original} » {why} : remplacée par {label}."));
+                    warnings.push(format!("La police d'origine « {original} » {why}. Elle est remplacée par {label}."));
                 }
                 if overflow {
                     warnings.push("Le nouveau texte dépasse la place de l'ancien : vérifiez qu'il ne chevauche pas le \
@@ -472,7 +472,7 @@ fn remove_placements(doc: &mut PdfDocument, page: usize, name: &str) -> Result<u
 
 fn single(img: &PlacedImage) -> Result<(), String> {
     if img.shared {
-        return Err("Cette image est affichée plusieurs fois sur la page : modification non prise en charge.".into());
+        return Err("Cette image est affichée plusieurs fois sur la page. Modification non prise en charge.".into());
     }
     Ok(())
 }
@@ -488,7 +488,7 @@ pub fn delete_image(pdf: &mut Pdf, page: usize, img: &PlacedImage) -> Result<(),
 /// Déplace / redimensionne l'image (même objet image : pas de recompression).
 pub fn place_image(pdf: &mut Pdf, page: usize, img: &PlacedImage, rect: Rect) -> Result<(), String> {
     if img.rotated {
-        return Err("Image tournée ou inclinée : déplacement non pris en charge.".into());
+        return Err("Image tournée ou inclinée. Déplacement non pris en charge.".into());
     }
     single(img)?;
     pdf.edit("Déplacer l'image", |doc| {
@@ -526,7 +526,7 @@ fn mark(p: &mut PdfPage, r: Rect) -> Result<(), String> {
 /// Zone marquée (visible, encore réversible) ; rien n'est retiré avant `apply_redactions`.
 pub fn mark_redaction(pdf: &mut Pdf, page: usize, rect: Rect) -> Result<(), String> {
     if rect.width() < 2.0 || rect.height() < 2.0 {
-        return Err("Zone trop petite : tracez un cadre sur la page.".into());
+        return Err("Zone trop petite. Tracez un cadre sur la page.".into());
     }
     pdf.edit("Marquer pour caviardage", |doc| mark(&mut doc.load_pdf_page(page as i32).map_err(err)?, rect))
 }

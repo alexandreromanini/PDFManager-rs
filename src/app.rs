@@ -352,7 +352,7 @@ impl App {
         }
         match std::fs::read(&path) {
             Ok(data) => self.load(path, Arc::new(data), None, 0),
-            Err(e) => self.error(&format!("Impossible d'ouvrir « {} » : {}.", file_name(&path), reason(&e))),
+            Err(e) => self.error(&format!("Impossible d'ouvrir « {} » ({}).", file_name(&path), reason(&e))),
         }
     }
 
@@ -370,7 +370,7 @@ impl App {
                 docs.insert(id, pdf);
                 from_engine(move |app| {
                     if repaired {
-                        app.toast(&format!("« {} » était endommagé : réparé à l'ouverture (Enregistrer garde la version réparée).",
+                        app.toast(&format!("« {} » était endommagé, il a été réparé à l'ouverture (Enregistrer garde la version réparée).",
                                            file_name(&path)));
                     }
                     app.on_opened(id, path, sizes, marks, signed, comments, fields)
@@ -381,21 +381,21 @@ impl App {
                 from_engine(move |app| app.ask_password(path, data, tries + tried as u32));
             }
             Err(OpenError::Unreadable(msg)) => {
-                from_engine(move |app| app.error(&format!("Impossible d'ouvrir « {} » : {msg}.", file_name(&path))));
+                from_engine(move |app| app.error(&format!("Impossible d'ouvrir « {} » ({msg}).", file_name(&path))));
             }
         });
     }
 
     fn ask_password(&mut self, path: PathBuf, data: Arc<Vec<u8>>, tries: u32) {
         if tries >= 3 {
-            self.error("Mot de passe : trois essais infructueux.");
+            self.error("Trois mots de passe incorrects de suite.");
             return;
         }
         let ui = self.ui();
         ui.set_password_prompt(if tries == 0 {
-            format!("« {} » est protégé par un mot de passe :", file_name(&path)).into()
+            format!("« {} » est protégé par un mot de passe.", file_name(&path)).into()
         } else {
-            "Mot de passe incorrect. Réessayez :".into()
+            "Mot de passe incorrect. Réessayez.".into()
         });
         self.password = Some(PendingOpen { path, data, tries });
         ui.invoke_ask_password();
@@ -1054,7 +1054,7 @@ impl App {
         let text = pdf::words_to_text(words);
         match arboard::Clipboard::new().and_then(|mut c| c.set_text(text)) {
             Ok(()) => self.toast("Texte copié."),
-            Err(e) => self.error(&format!("Copie impossible : {e}")),
+            Err(e) => self.error(&format!("Copie impossible ({e})")),
         }
     }
 
@@ -1167,7 +1167,7 @@ impl App {
             ("pdf", true) => self.insert_pdf_path(path),
             ("pdf", false) => self.open_path(path),
             (_, true) if image => self.insert_image_paths(&[path]),
-            _ if image => self.toast(&format!("{} : pour insérer une image, ouvrez « Organiser les pages » puis déposez-la.", file_name(&path))),
+            _ if image => self.toast(&format!("Pour insérer l'image {}, ouvrez « Organiser les pages » puis déposez-la.", file_name(&path))),
             _ => self.toast(&format!("Seuls les PDF s'ouvrent ici ({} ignoré).", file_name(&path))),
         }
     }
@@ -1225,8 +1225,8 @@ fn modified(p: &Path) -> String {
     let t: chrono::DateTime<Local> = t.into();
     let today = Local::now().date_naive();
     match (today - t.date_naive()).num_days() {
-        0 => format!("Aujourd'hui, {}", t.format("%H:%M")),
-        1 => format!("Hier, {}", t.format("%H:%M")),
+        0 => format!("Aujourd'hui, {}", t.format("%H h %M")),
+        1 => format!("Hier, {}", t.format("%H h %M")),
         _ if t.year() == today.year() => format!("{} {}", t.day(), MONTHS[t.month0() as usize]),
         _ => format!("{} {} {}", t.day(), MONTHS[t.month0() as usize], t.year()),
     }

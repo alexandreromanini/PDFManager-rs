@@ -365,7 +365,7 @@ pub fn delete(pdf: &mut Pdf, page: usize, xref: i32) -> Result<(), String> {
 
 /// Image ajustée au rectangle (proportions conservées), centrée.
 pub fn add_image(pdf: &mut Pdf, page: usize, rect: Rect, data: &[u8]) -> Result<(), String> {
-    let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible : {e}"))?;
+    let img = mupdf::Image::from_bytes(data).map_err(|e| format!("Image illisible ({e})"))?;
     let (w, h) = (img.width() as f32, img.height() as f32);
     let k = (rect.width() / w).min(rect.height() / h);
     let (cx, cy) = ((rect.x0 + rect.x1) / 2.0, (rect.y0 + rect.y1) / 2.0);

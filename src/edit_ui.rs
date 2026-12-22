@@ -51,7 +51,7 @@ fn save_dialog(title: &str, suggested: &Path) -> Option<PathBuf> {
 }
 
 fn write_error(target: &Path, e: &std::io::Error) -> String {
-    format!("Impossible d'enregistrer « {} » dans « {} » : {}.", file_name(target),
+    format!("Impossible d'enregistrer « {} » dans « {} » ({}).", file_name(target),
             target.parent().map(|p| p.display().to_string()).unwrap_or_default(), reason(e))
 }
 
@@ -83,8 +83,8 @@ impl App {
         ui.set_redo_label(label(tab.filter(|t| t.can_redo).map(|t| &t.redo_label)).into());
         ui.set_crop_mode(self.crop_mode);
         let info = match tab {
-            Some(t) if !t.selected.is_empty() => format!("Pages sélectionnées : {}", edit::format_pages(&t.selected)),
-            Some(t) => format!("Page affichée : {}", t.current + 1),
+            Some(t) if !t.selected.is_empty() => format!("Pages sélectionnées ({})", edit::format_pages(&t.selected)),
+            Some(t) => format!("Page affichée ({})", t.current + 1),
             None => String::new(),
         };
         ui.set_selection_info(info.into());
@@ -350,7 +350,7 @@ impl App {
     fn delete_pages(&mut self, pages: Vec<usize>) {
         let Some(tab) = self.current_tab() else { return };
         if pages.len() >= tab.sizes.len() {
-            self.error("Un PDF doit garder au moins une page : sélectionnez seulement les pages à retirer.");
+            self.error("Un PDF doit garder au moins une page. Sélectionnez seulement les pages à retirer.");
             return;
         }
         let n = pages.len();
@@ -410,7 +410,7 @@ impl App {
         for p in paths {
             match std::fs::read(p) {
                 Ok(d) => images.push(d),
-                Err(e) => return self.error(&format!("Impossible de lire « {} » : {}.", file_name(p), reason(&e))),
+                Err(e) => return self.error(&format!("Impossible de lire « {} » ({}).", file_name(p), reason(&e))),
             }
         }
         let at = self.insert_at();
@@ -453,7 +453,7 @@ impl App {
         self.sync_state();
         self.update_view();
         if rect.x0 < 0.5 && rect.y0 < 0.5 && rect.x1 > w - 0.5 && rect.y1 > h - 0.5 {
-            return self.toast("Cadre inchangé : rien à recadrer.");
+            return self.toast("Cadre inchangé. Rien à recadrer.");
         }
         let pages: Vec<usize> = if all { (0..count).collect() } else if targets.contains(&page) { targets } else { vec![page] };
         let done = format!("{} recadrée{} (Ctrl+Z pour annuler).",
@@ -539,7 +539,7 @@ impl App {
         let groups: Result<Vec<(Option<String>, Vec<usize>)>, String> = match mode {
             1 => Ok(edit::split_every(count, n).into_iter().map(|g| (None, g)).collect()),
             2 => edit::split_by_bookmarks(&tab.bookmarks, count).map(|g| g.into_iter().map(|(t, p)| (Some(t), p)).collect()),
-            _ if ranges.trim().is_empty() => Err("Indiquez les plages, par exemple : 1-3, 4-10, 11-".to_string()),
+            _ if ranges.trim().is_empty() => Err("Indiquez les plages, par exemple 1-3, 4-10, 11-".to_string()),
             _ => edit::parse_ranges(&ranges, count).map(|g| g.into_iter().map(|p| (None, p)).collect()),
         };
         let groups = match groups {
@@ -621,7 +621,7 @@ impl App {
         // Écraser un fichier ouvert dans un autre onglet : deux onglets sur un même fichier,
         // l'un pouvant ensuite défaire ce que l'autre a enregistré.
         if let Some(other) = self.tabs.iter().find(|t| t.id != id && t.path == target) {
-            return self.error(&format!("« {} » est ouvert dans un autre onglet : fermez-le d'abord.", other.name));
+            return self.error(&format!("« {} » est ouvert dans un autre onglet. Fermez-le d'abord.", other.name));
         }
         self.write(id, target, copy);
     }
@@ -705,7 +705,7 @@ impl App {
         }
         let names: Vec<String> = unsaved.iter().map(|u| format!("« {} »", u.2)).collect();
         let answer = crate::dialogs::choose("Modifications non enregistrées",
-            &format!("Ces documents ont été modifiés : {}.\nEnregistrer avant de quitter ?", names.join(", ")),
+            &format!("Ces documents ont été modifiés, {}.\nEnregistrer avant de quitter ?", names.join(", ")),
             ["Tout enregistrer", "Quitter sans enregistrer", "Annuler"]);
         match answer {
             0 => {
@@ -724,11 +724,11 @@ impl App {
 
 /// Contenu déchiffré d'un PDF pris sur le disque (fusion, insertion).
 fn plain_from_file(path: &Path) -> Result<Vec<u8>, String> {
-    let data = std::fs::read(path).map_err(|e| format!("Impossible de lire « {} » : {}.", file_name(path), reason(&e)))?;
+    let data = std::fs::read(path).map_err(|e| format!("Impossible de lire « {} » ({}).", file_name(path), reason(&e)))?;
     match Pdf::open(&data) {
         Ok(pdf) => pdf.plain_bytes(),
         Err(OpenError::NeedsPassword) => Err(format!(
-            "« {} » est protégé par un mot de passe : ouvrez-le d'abord dans PDFManager.", file_name(path))),
-        Err(OpenError::Unreadable(e)) => Err(format!("Impossible d'ouvrir « {} » : {e}.", file_name(path))),
+            "« {} » est protégé par un mot de passe. Ouvrez-le d'abord dans PDFManager.", file_name(path))),
+        Err(OpenError::Unreadable(e)) => Err(format!("Impossible d'ouvrir « {} » ({e}).", file_name(path))),
     }
 }
